@@ -13,6 +13,7 @@ CareerOS is a modular application, not four separate applications copied into on
 | Application tracking | Dossier application lifecycle; Career Ops reconciliation concepts | `src/lib/applications/tracker.ts`, `status.ts` |
 | Human-approved application submission | AI Job Search staged apply workflow | `src/lib/applications/assisted-apply.ts` |
 | AI provider abstraction | Dossier provider factory; ApplyPilot model adapter | `src/lib/ai/provider.ts` |
+| Local CLI | ATS, posting-safety and match commands | `src/cli/index.ts`, `docs/CLI.md` |
 | CI and tests | All projects' test/CI conventions | `.github/workflows/ci.yml`, Vitest tests |
 
 ## Safety and implementation boundaries
