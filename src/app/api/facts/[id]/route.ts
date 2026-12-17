@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -28,7 +29,7 @@ export async function PATCH(request: Request, context: Context) {
       where: { id: existing.id },
       data: {
         ...(input.category !== undefined ? { category: input.category } : {}),
-        ...(input.value !== undefined ? { value: input.value } : {}),
+        ...(input.value !== undefined ? { value: input.value as Prisma.InputJsonValue } : {}),
         ...(input.sourceLabel !== undefined ? { sourceLabel: input.sourceLabel } : {}),
         ...(input.verified !== undefined ? { verified: input.verified, verifiedAt: input.verified ? new Date() : null } : {}),
       },
