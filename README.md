@@ -16,11 +16,12 @@ An India-first career intelligence workspace that combines the strongest product
 - **Job deduplication:** groups by canonical posting URL, requisition ID, or conservative company/title/location identity.
 - **Posting trust inspection:** flags instruction-like content, requests for personal data, payment pressure, and credential requests.
 - **Resume intelligence:** weighted ATS diagnostics, advisory job-phrase coverage, hidden-character/placeholder checks, and candidate-evidence claim auditing that flags unsupported metrics.
-- **Application lifecycle:** validated application status transitions.
+- **Application lifecycle:** validated status transitions, user-scoped persistent application CRUD, transactional status history, and an application tracker UI.
 - **AI provider adapter:** server-side OpenAI-compatible provider with response validation and HTTPS checks.
 - **Job discovery:** public Greenhouse, Lever and Ashby board connectors, followed by normalization and deduplication.
 - **Pipeline orchestration:** composable discovery → normalize → deduplicate → assess → tailor → verify → export stages.
-- **Interactive tools:** `/match` for role-fit preview and `/tools` for ATS and posting checks.
+- **Interactive tools:** `/match` for role-fit preview, `/tools` for ATS and posting checks, `/profile` for candidate facts, and `/applications` for application tracking.
+- **Authentication foundation:** signup/login/logout, hashed sessions in HttpOnly cookies, email-keyed rate limits, and protected analysis/profile/application APIs.
 - **Local CLI:** ATS analysis, job-posting inspection and match scoring without uploading candidate files.
 
 ## Four-repository synthesis
@@ -42,7 +43,7 @@ Requirements: Node.js 22+, npm, Docker Desktop (or PostgreSQL 15+).
 2. Start PostgreSQL: `docker compose up -d postgres`.
 3. Install packages: `npm install`.
 4. Generate Prisma client: `npm run db:generate`.
-5. Create/apply migrations: `npm run db:migrate`.
+5. Apply the committed migrations to a fresh database: `npm run db:deploy`.
 6. Start development server: `npm run dev`.
 
 Open http://localhost:3000.
@@ -51,7 +52,7 @@ Open http://localhost:3000.
 
 See [CLI usage](docs/CLI.md). Examples: `npm run careeros -- ats ./resume.txt`, `npm run careeros -- inspect-job ./posting.txt`, and `npm run careeros -- match ./profile.json ./job.json`.
 
-## Preview APIs
+## Authenticated workspace APIs\n\n- `GET/PATCH /api/profile`\n- `GET/POST /api/facts` and `PATCH/DELETE /api/facts/:id`\n- `GET/POST /api/applications` and `PATCH/DELETE /api/applications/:id`\n- Auth: `/api/auth/signup`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`\n\nSee `docs/API-REFERENCE.md` and `docs/AUTH-IMPLEMENTATION.md`.\n\n## Preview APIs
 
 - `POST /api/match/preview`
 - `POST /api/jobs/deduplicate`
@@ -64,9 +65,9 @@ These preview endpoints are stateless and do not save personal information. The 
 
 ## Important limitations
 
-This is an active foundation build, not production-ready software. Secure authentication and authorization, persistent user-facing CRUD flows, job-source connector management UI, resume PDF/DOCX generation, queue workers, broader end-to-end tests, and production deployment configuration remain unfinished. The local CLI and core engines are early implementation stages, not a finished product. The Prisma schema is a model foundation; create and review migrations locally before use.
+This is an active foundation build, not production-ready software. Authentication and basic profile/fact/application CRUD now exist, but password recovery, email verification, robust CSRF, full tenant-isolation audit, interview CRUD, job-source connector management UI, secure resume file storage and PDF/DOCX generation, queue workers, broader end-to-end tests, and production deployment configuration remain unfinished. CI validates and applies the committed migrations against a disposable PostgreSQL database; production migrations still require a reviewed backup and deployment plan.
 
-Do not deploy with real candidate data until authentication, per-user ownership checks, secure session handling, database migrations, and a security review are complete. AI output must be validated and grounded in candidate facts. Job descriptions are untrusted input. External applications must remain user-approved.
+Do not deploy with real candidate data until remaining authorization checks, account recovery, CSRF/rate-limit controls, secure document storage, database operations, and an independent security review are complete. AI output must be validated and grounded in candidate facts. Job descriptions are untrusted input. External applications must remain user-approved.
 
 ## Licensing
 
