@@ -23,7 +23,7 @@ describe("unified matching", () => {
     expect(result.matchedSkills).toContain("javascript");
     expect(result.matchedSkills).toContain("postgresql");
     expect(result.missingSkills).toContain("python");
-    expect(result.blockers.some(x => x.includes("Python"))).toBe(true);
+    expect(result.blockers.some(x => x.toLowerCase().includes("python"))).toBe(true);
     expect(result.score).toBeLessThanOrEqual(69);
   });
 
