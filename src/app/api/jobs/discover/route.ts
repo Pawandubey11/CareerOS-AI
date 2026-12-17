@@ -4,11 +4,11 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth/session";
 import { hasValidRequestOrigin, isJsonRequest, readJsonBody } from "@/lib/auth/request";
-import { discoverAshby, discoverGreenhouse, discoverLever } from "@/lib/jobs/discovery";
+import { discoverArbeitnow, discoverAshby, discoverGreenhouse, discoverLever, discoverRemoteOk } from "@/lib/jobs/discovery";
 import { enrichJobDescription } from "@/lib/jobs/enrich";
 
 export const runtime = "nodejs";
-const schema = z.object({ provider: z.enum(["GREENHOUSE", "LEVER", "ASHBY"]), board: z.string().trim().min(1).max(100).regex(/^[a-zA-Z0-9_-]+$/) }).strict();
+const schema = z.object({ provider: z.enum(["GREENHOUSE", "LEVER", "ASHBY", "REMOTEOK", "ARBEITNOW"]), board: z.string().trim().min(1).max(100).regex(/^[a-zA-Z0-9_-]+$/) }).strict();
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     const input = schema.parse(body.value);
     const membership = await prisma.workspaceMember.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "asc" }, select: { workspaceId: true } });
     if (!membership) return NextResponse.json({ ok: false, error: "Create a workspace before discovering jobs." }, { status: 409 });
-    const discovered = input.provider === "GREENHOUSE" ? await discoverGreenhouse(input.board) : input.provider === "LEVER" ? await discoverLever(input.board) : await discoverAshby(input.board);
+    const discovered = input.provider === "GREENHOUSE" ? await discoverGreenhouse(input.board) : input.provider === "LEVER" ? await discoverLever(input.board) : input.provider === "ASHBY" ? await discoverAshby(input.board) : input.provider === "REMOTEOK" ? await discoverRemoteOk() : await discoverArbeitnow();
     const saved = await prisma.$transaction(async (tx) => {
       let count = 0;
       for (const job of discovered.slice(0, 250)) {
