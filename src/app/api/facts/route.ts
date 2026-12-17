@@ -15,8 +15,6 @@ const schema = z.object({
 export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
-  const body = await readJsonBody(request, 32768);
-  if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   const { searchParams } = new URL(request.url);
   const category = searchParams.get("category");
   const facts = await prisma.candidateFact.findMany({
@@ -32,6 +30,8 @@ export async function POST(request: Request) {
   if (!isJsonRequest(request)) return NextResponse.json({ ok: false, error: "JSON request required." }, { status: 415 });
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
+  const body = await readJsonBody(request, 32768);
+  if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   try {
     const input = schema.parse(body.value);
     const serialized = JSON.stringify(input.value);

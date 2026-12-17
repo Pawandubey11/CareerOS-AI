@@ -15,8 +15,6 @@ const schema = z.object({
 export async function GET() {
   const user=await getCurrentUser();
   if(!user)return NextResponse.json({ok:false,error:"Authentication required."},{status:401});
-  const body = await readJsonBody(request, 16384);
-  if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   const applications=await prisma.application.findMany({
     where:{userId:user.id},
     include:{events:{orderBy:{occurredAt:"desc"},take:20},interviews:{orderBy:{scheduledAt:"asc"}}},
@@ -30,6 +28,8 @@ export async function POST(request:Request) {
   if(!isJsonRequest(request))return NextResponse.json({ok:false,error:"JSON request required."},{status:415});
   const user=await getCurrentUser();
   if(!user)return NextResponse.json({ok:false,error:"Authentication required."},{status:401});
+  const body = await readJsonBody(request, 16384);
+  if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   try {
     const input=schema.parse(body.value);
     const application=await prisma.$transaction(async tx=>{
