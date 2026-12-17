@@ -1,3 +1,4 @@
+import { getCurrentUser } from "@/lib/auth/session";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { APPLICATION_STAGES } from "@/lib/applications/status";
@@ -17,7 +18,10 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  try {
+  
+ const user = await getCurrentUser();
+ if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
+try {
     const input = schema.parse(await request.json());
     const result = reconcileApplicationEvents(
       input.currentStatus,
