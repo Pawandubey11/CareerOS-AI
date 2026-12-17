@@ -105,3 +105,17 @@ Lists the authenticated user's private text drafts or creates a draft with `kind
 Updates or deletes only a document owned by the current user. Each successful edit increments the document version counter. This is a current-version counter, not a full historical snapshot store.
 
 The `/documents` page provides text-draft creation, editing and deletion. PDF/DOCX import/export and private object storage are not implemented yet.
+
+
+## Resume file storage and exports
+
+### `POST /api/documents/upload`
+Authenticated multipart upload with `file` and `title` fields. Accepts PDF and DOCX only, max 5 MB. The API detects file signatures; DOCX archives are checked for required package entries and bounded entry count/uncompressed size. Files are stored under random user-prefixed keys in a private S3-compatible bucket; bucket public access must remain disabled. The route returns 503 when storage is not configured. The hosting proxy must enforce a strict request-body limit (at most 6 MB) before the application parses multipart data. File malware scanning is not included; do not accept untrusted uploads in a public launch until scanning/quarantine is added.
+
+### `GET /api/documents/:id/download`
+Downloads the original uploaded file only when the document belongs to the current user. Responses are private/no-store and include `nosniff`.
+
+### `GET /api/documents/:id/export?format=pdf|docx`
+Generates a PDF or DOCX file from an owned text draft. It does not convert an uploaded binary file. Exports are private/no-store and are not persisted.
+
+Configure `OBJECT_STORAGE_ENDPOINT`, `OBJECT_STORAGE_REGION`, `OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_ACCESS_KEY`, and `OBJECT_STORAGE_SECRET_KEY` as server-side secrets. Use HTTPS in production, private bucket policies, encryption, lifecycle/retention rules, and least-privilege credentials. Object storage is not provisioned by this repository. Deletion removes the database record and attempts object cleanup; monitor `storageCleanupPending` responses and configure lifecycle cleanup for orphaned objects.
