@@ -19,8 +19,17 @@ const leverSchema = z.array(z.object({
   createdAt: z.number().optional(),
 }));
 
+
+const ashbySchema = z.object({ jobs: z.array(z.object({
+  id: z.string(), title: z.string(), location: z.string().optional(),
+  department: z.string().optional(), team: z.string().optional(),
+  isRemote: z.boolean().optional(), jobUrl: z.string().url(),
+  publishedAt: z.string().optional(), descriptionPlain: z.string().optional(),
+  descriptionHtml: z.string().optional(),
+})) });
+
 export type DiscoveredJob = {
-  externalId: string; source: "GREENHOUSE" | "LEVER"; company: string;
+  externalId: string; source: "GREENHOUSE" | "LEVER" | "ASHBY"; company: string;
   title: string; location?: string; description: string; url: string; postedAt?: Date;
 };
 const slug = z.string().min(1).max(100).regex(/^[a-zA-Z0-9_-]+$/);
@@ -55,5 +64,19 @@ export async function discoverLever(site: string): Promise<DiscoveredJob[]> {
     externalId: job.id, source: "LEVER", company: token, title: job.text,
     location: job.categories?.location, description: job.descriptionPlain ?? job.description ?? "",
     url: job.hostedUrl, postedAt: job.createdAt ? new Date(job.createdAt) : undefined,
+  }));
+}
+
+
+/** Fetches public jobs from Ashby's official posting API; accepts a board slug, never an arbitrary URL. */
+export async function discoverAshby(boardName: string): Promise<DiscoveredJob[]> {
+  const token = slug.parse(boardName);
+  const url = new URL(\`https://api.ashbyhq.com/posting-api/job-board/\${token}\`);
+  const result = ashbySchema.parse(await getJson(url));
+  return result.jobs.map((job) => ({
+    externalId: job.id, source: "ASHBY", company: token, title: job.title,
+    location: job.location ?? (job.isRemote ? "Remote" : undefined),
+    description: job.descriptionPlain ?? job.descriptionHtml ?? "",
+    url: job.jobUrl, postedAt: job.publishedAt ? new Date(job.publishedAt) : undefined,
   }));
 }
