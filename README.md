@@ -21,6 +21,7 @@ An India-first career intelligence workspace that combines the strongest product
 - **AI provider adapter:** server-side OpenAI-compatible provider with response validation and HTTPS checks.
 - **Job discovery and enrichment:** authenticated Greenhouse, Lever and Ashby board discovery, workspace persistence, idempotent source-key upserts, HTML cleanup, and advisory skill/experience/education extraction. Use `/jobs` to add a public board and search saved roles.
 - **Application preparation:** creates a review-first planning record from a discovered role and opens the employer posting for manual completion. CareerOS does not auto-submit external forms.
+- **Playwright browser assist:** optional local CLI opens an exact allowlisted HTTPS employer host in a temporary browser context and inventories visible field labels/types without reading values or filling/submitting anything. See `docs/BROWSER-ASSISTED-APPLICATIONS.md`.
 - **Pipeline orchestration:** composable discovery → normalize → deduplicate → assess → tailor → verify → export stages.
 - **Interactive tools:** `/match` for role-fit preview, `/tools` for ATS and posting checks, `/profile` for candidate facts, `/jobs` for job discovery, `/resume-builder` for structured resume editing and live preview, `/applications` for application tracking, `/interviews` for interview planning, and `/documents` for private resume drafts and exports.
 - **Authentication foundation:** signup/login/logout, hashed sessions in HttpOnly cookies, email-keyed rate limits, optional trusted-proxy IP throttling, strict same-origin mutation checks, and protected analysis/profile/application/interview APIs.
@@ -49,6 +50,10 @@ Requirements: Node.js 22+, npm, Docker Desktop (or PostgreSQL 15+).
 6. Start development server: `npm run dev`.
 
 Open http://localhost:3000.
+
+## Local browser assist
+
+Install Chromium with `npx playwright install chromium`, set `BROWSER_ASSIST_ALLOWED_HOSTS` to exact comma-separated employer hostnames, then run `npm run browser:assist -- https://jobs.example.com/application`. This helper is local-only and never fills or submits forms.
 
 ## Local CLI
 
