@@ -9,7 +9,8 @@ Last reviewed: 18 December 2026.
 - Persisted sessions with SHA-256 token digests; raw tokens are held only in an HttpOnly cookie.
 - Cookie flags: HttpOnly, SameSite=Lax, path=/, Secure in production; seven-day expiry and explicit revocation.
 - Signup provisions a private workspace and OWNER membership transactionally.
-- Database-backed per-email rate limits for signup and login.
+- Database-backed per-email rate limits for signup and login, plus optional IP limits when a trusted reverse proxy header is explicitly configured.
+- State-changing API requests require an explicit same-origin `Origin` header; `APP_ORIGIN` supports deployments behind a reverse proxy.
 - JSON content-type and same-origin checks on auth and candidate-data writes.
 - Protected `/match` and `/tools` page layouts; existing analysis APIs require an authenticated session.
 - `/api/profile` GET/PATCH and `/profile` UI for basic profile details.
@@ -21,9 +22,9 @@ Last reviewed: 18 December 2026.
 
 This is an actively developed foundation, not a production-ready identity or career-data platform.
 
-- Rate limits are per normalized email only. Per-IP or network-level abuse protection requires a deployment-specific trusted-proxy design; do not trust arbitrary `X-Forwarded-For` values.
+- Per-IP limits activate only when `TRUSTED_CLIENT_IP_HEADER` is configured to a single-IP header that a trusted reverse proxy overwrites. Without that deployment configuration, rate limits remain per normalized email. Never trust arbitrary client-supplied `X-Forwarded-For` values.
 - Password reset, email verification, MFA, session rotation, concurrent-session management and scheduled expired-session cleanup are not implemented.
-- The origin helper permits requests with no `Origin` header. Review CSRF behavior against the final deployment and add a robust CSRF strategy before production.
+- State-changing APIs reject missing or cross-origin `Origin` headers. Configure `APP_ORIGIN` to the public application origin when running behind a reverse proxy, and verify this behavior in the deployed topology.
 - Existing job/application/document APIs must be audited so every persistent query is scoped by both authenticated ownership and workspace membership. Authentication alone is not authorization.
 - Candidate facts are user-scoped. A fact marked verified is a user assertion; the application does not independently validate uploaded certificates or credentials.
 - No secure file upload/object-storage pipeline, malware scanning or document parser is implemented.
@@ -31,7 +32,7 @@ This is an actively developed foundation, not a production-ready identity or car
 
 ## Database setup
 
-Configure `DATABASE_URL` for PostgreSQL, then run:
+Configure `DATABASE_URL` and `APP_ORIGIN` for the deployment. If and only if a trusted reverse proxy overwrites a single-IP header, configure `TRUSTED_CLIENT_IP_HEADER` to that header name. Then run:
 
 ```bash
 npm install
