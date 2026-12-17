@@ -1,9 +1,16 @@
+import { getCurrentUser } from "@/lib/auth/session";
 import {NextResponse} from "next/server";
 import {z} from "zod";
 import {analyzeAts} from "@/lib/resume/ats-check";
 const schema=z.object({text:z.string().min(1).max(40000),jobDescription:z.string().max(12000).optional()});
 export async function POST(request:Request){
- try{
+ const user = await getCurrentUser();
+ if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
+
+ 
+ const user = await getCurrentUser();
+ if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
+try{
   const {text,jobDescription}=schema.parse(await request.json());
   return NextResponse.json({ok:true,...analyzeAts(text,jobDescription)});
  }catch(error){
