@@ -242,3 +242,15 @@ The authentication foundation has now moved beyond schema-only work:
 This is a meaningful Phase 1/2 increment, not completion of those phases. Remaining P0 work includes per-IP abuse protection designed for the actual proxy topology, password recovery and email verification, robust CSRF protection, tenant-isolation audits for every persistent data route, automated cross-user access tests, and independent security review. Job/application/document persistence workflows, secure file storage, and full resume export remain incomplete.
 
 The profile/facts APIs do not prove the truth of a fact; the verification flag records the candidate's review state. The app must never present user-marked facts as independently authenticated credentials.
+
+
+## 10. Application tracker increment — 18 December 2026
+
+Persistent application tracking is now available for signed-in users:
+- `GET/POST /api/applications` lists and creates applications for the current user only.
+- `PATCH/DELETE /api/applications/:id` updates/deletes only records owned by the current user.
+- Creation and initial status-event writes share a database transaction.
+- Status updates use the domain transition graph, optimistic concurrency checks, and transactional event history.
+- `/applications` provides a basic user-facing tracker with create, status update, and delete actions.
+
+This is the first persistent application workflow, not the full lifecycle module. Interview CRUD, reminders/notifications, linked job records with workspace membership checks, import/reconciliation persistence, pagination and integration tests remain outstanding.
