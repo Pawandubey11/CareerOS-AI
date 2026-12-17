@@ -25,3 +25,12 @@ This avoids accidental or duplicate submissions and prevents unreviewed AI-gener
 - POST /api/applications — create an application draft; status may be PLANNING.
 
 Provider rate limits, public API availability and board naming are controlled by each employer/platform. Do not poll aggressively.
+
+
+## Candidate-to-job matching
+
+Authenticated `GET /api/jobs/:id/match` compares extracted job requirements with the signed-in user's saved candidate facts. The score is a weighted keyword-overlap indicator, not an eligibility decision or proof that a missing phrase is a missing skill. The comparison runs locally in CareerOS and does not send profile facts to an AI provider. Users should review the source posting and their actual experience before preparing an application.
+
+## Browser-assisted workflow boundary
+
+See [Browser-assisted applications](./BROWSER-ASSISTED-APPLICATIONS.md). The current release does not automate employer form submission. Future browser assistance is limited to preparing a draft for user review; the user remains responsible for final submission and confirmation.
