@@ -52,7 +52,16 @@ Open http://localhost:3000.
 
 See [CLI usage](docs/CLI.md). Examples: `npm run careeros -- ats ./resume.txt`, `npm run careeros -- inspect-job ./posting.txt`, and `npm run careeros -- match ./profile.json ./job.json`.
 
-## Authenticated workspace APIs\n\n- `GET/PATCH /api/profile`\n- `GET/POST /api/facts` and `PATCH/DELETE /api/facts/:id`\n- `GET/POST /api/applications` and `PATCH/DELETE /api/applications/:id`\n- Auth: `/api/auth/signup`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`\n\nSee `docs/API-REFERENCE.md` and `docs/AUTH-IMPLEMENTATION.md`.\n\n## Preview APIs
+## Authenticated workspace APIs
+
+- `GET/PATCH /api/profile`
+- `GET/POST /api/facts` and `PATCH/DELETE /api/facts/:id`
+- `GET/POST /api/applications` and `PATCH/DELETE /api/applications/:id`
+- Auth: `/api/auth/signup`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`
+
+See `docs/API-REFERENCE.md` and `docs/AUTH-IMPLEMENTATION.md`.
+
+## Preview APIs
 
 - `POST /api/match/preview`
 - `POST /api/jobs/deduplicate`
