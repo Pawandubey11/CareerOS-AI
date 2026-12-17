@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import {useState} from "react";
 type Result={score:number;confidence:"high"|"medium"|"low";blockers:string[];explanation:string[];factors:{name:string;score:number|null;weight:number;detail:string}[];matchedSkills:string[];missingSkills:string[]};
 export default function MatchPage(){
@@ -23,7 +24,7 @@ export default function MatchPage(){
   }catch(e){setError(e instanceof Error?e.message:"Unexpected error.");}finally{setLoading(false);}
  }
  return <main className="mx-auto min-h-screen max-w-5xl px-5 py-8 sm:px-8">
-  <a href="/" className="text-sm text-violet-300 hover:text-violet-200">← Back to CareerOS</a>
+  <Link href="/" className="text-sm text-violet-300 hover:text-violet-200">← Back to CareerOS</Link>
   <div className="mt-8"><p className="text-xs font-semibold uppercase tracking-[.2em] text-violet-300">Career intelligence</p><h1 className="mt-2 text-4xl font-semibold tracking-tight">Job match preview</h1><p className="mt-3 max-w-2xl leading-7 text-slate-400">Compare your stated skills and experience with a role. The score is deterministic and explainable—not a hiring prediction.</p></div>
   <form onSubmit={evaluate} className="mt-8 grid gap-5 rounded-3xl border border-white/10 bg-white/[.03] p-6 md:grid-cols-2">
    <label className="block text-sm text-slate-300">Your skills <span className="text-slate-500">(comma separated)</span><textarea value={skills} onChange={e=>setSkills(e.target.value)} rows={3} className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/70 p-3 text-sm text-white outline-none focus:border-violet-400"/></label>
