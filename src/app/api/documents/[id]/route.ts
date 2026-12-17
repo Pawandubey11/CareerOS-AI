@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth/session";
 import { hasValidRequestOrigin, isJsonRequest, readJsonBody } from "@/lib/auth/request";
+import { deletePrivateObject } from "@/lib/storage/private-objects";
 
 const schema=z.object({
   kind:z.enum(["RESUME","COVER_LETTER","PORTFOLIO","OTHER"]).optional(),
@@ -41,7 +42,13 @@ export async function DELETE(request:Request,context:Context){
   const user=await getCurrentUser();
   if(!user)return NextResponse.json({ok:false,error:"Authentication required."},{status:401});
   const {id}=await context.params;
+  const document=await prisma.careerDocument.findFirst({where:{id,userId:user.id},select:{storageKey:true}});
+  if(!document)return NextResponse.json({ok:false,error:"Document not found."},{status:404});
   const deleted=await prisma.careerDocument.deleteMany({where:{id,userId:user.id}});
   if(deleted.count===0)return NextResponse.json({ok:false,error:"Document not found."},{status:404});
+  if(document.storageKey){
+    try{await deletePrivateObject(document.storageKey);}
+    catch{return NextResponse.json({ok:true,storageCleanupPending:true});}
+  }
   return NextResponse.json({ok:true});
 }
