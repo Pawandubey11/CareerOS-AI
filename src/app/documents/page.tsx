@@ -1,0 +1,26 @@
+"use client";
+
+import { FormEvent,useEffect,useState } from "react";
+import Link from "next/link";
+
+type DocumentItem={id:string;kind:"RESUME"|"COVER_LETTER"|"PORTFOLIO"|"OTHER";title:string;contentText:string|null;version:number;updatedAt:string};
+const kinds:DocumentItem["kind"][]=["RESUME","COVER_LETTER","PORTFOLIO","OTHER"];
+
+export default function DocumentsPage(){
+ const [items,setItems]=useState<DocumentItem[]>([]);
+ const [kind,setKind]=useState<DocumentItem["kind"]>("RESUME");
+ const [title,setTitle]=useState("");
+ const [contentText,setContentText]=useState("");
+ const [editing,setEditing]=useState<string|null>(null);
+ const [message,setMessage]=useState("");
+ const [loading,setLoading]=useState(true);
+ async function load(){try{const r=await fetch("/api/documents");if(r.status===401){window.location.href="/login";return;}const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load documents.");setItems(d.documents??[]);}catch(e){setMessage(e instanceof Error?e.message:"Unable to load documents.");}finally{setLoading(false);}}
+ useEffect(()=>{void load();},[]);
+ function reset(){setEditing(null);setKind("RESUME");setTitle("");setContentText("");}
+ function edit(item:DocumentItem){setEditing(item.id);setKind(item.kind);setTitle(item.title);setContentText(item.contentText??"");setMessage("");}
+ async function save(e:FormEvent){e.preventDefault();setMessage("");const payload=JSON.stringify({kind,title,contentText});const r=await fetch(editing?"/api/documents/"+editing:"/api/documents",{method:editing?"PATCH":"POST",headers:{"Content-Type":"application/json"},body:payload});const d=await r.json();if(!r.ok){setMessage(d.error||"Unable to save document.");return;}if(editing)setItems(current=>current.map(x=>x.id===editing?d.document:x));else setItems(current=>[d.document,...current]);reset();setMessage(editing?"Document updated.":"Document saved.");}
+ async function remove(id:string){const r=await fetch("/api/documents/"+id,{method:"DELETE"});const d=await r.json();if(!r.ok){setMessage(d.error||"Unable to delete document.");return;}setItems(current=>current.filter(x=>x.id!==id));if(editing===id)reset();setMessage("Document deleted.");}
+ return <main className="mx-auto max-w-5xl px-5 py-10 sm:px-8"><Link href="/" className="text-sm text-violet-300">← Dashboard</Link><div className="mt-7"><p className="text-xs font-semibold uppercase tracking-[.2em] text-violet-300">Private document workspace</p><h1 className="mt-2 text-3xl font-semibold">Resume & document drafts</h1><p className="mt-2 text-sm text-slate-400">Save editable text drafts and keep a simple version counter. This workspace does not upload files or generate PDF/DOCX yet.</p></div>{message&&<p role="status" className="mt-5 rounded-xl border border-violet-300/20 bg-violet-300/10 p-3 text-sm">{message}</p>}
+ <section className="mt-7 rounded-2xl border border-white/10 bg-white/[.03] p-6"><h2 className="font-semibold">{editing?"Edit document":"Create a document draft"}</h2><form onSubmit={save} className="mt-4 grid gap-3"><label className="text-sm">Document type<select value={kind} onChange={e=>setKind(e.target.value as DocumentItem["kind"])} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-4 py-3">{kinds.map(k=><option key={k} value={k}>{k.replace("_"," ").toLowerCase()}</option>)}</select></label><label className="text-sm">Title<input required value={title} onChange={e=>setTitle(e.target.value)} maxLength={180} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-4 py-3"/></label><label className="text-sm">Text content<textarea value={contentText} onChange={e=>setContentText(e.target.value)} maxLength={100000} rows={12} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-4 py-3 font-mono text-sm"/></label><div className="flex gap-3"><button className="rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-semibold">{editing?"Save new version":"Save draft"}</button>{editing&&<button type="button" onClick={reset} className="rounded-xl border border-white/15 px-4 py-2.5 text-sm">Cancel</button>}</div></form></section>
+ <section className="mt-7"><h2 className="text-xl font-semibold">Your documents</h2>{loading?<p className="mt-4 text-sm text-slate-400">Loading…</p>:items.length===0?<p className="mt-4 rounded-xl border border-white/10 p-6 text-sm text-slate-400">No document drafts saved yet.</p>:<div className="mt-4 grid gap-3 md:grid-cols-2">{items.map(item=><article key={item.id} className="rounded-2xl border border-white/10 bg-white/[.03] p-5"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">{item.title}</h3><p className="mt-1 text-xs uppercase tracking-wide text-violet-300">{item.kind.replace("_"," ").toLowerCase()} · v{item.version}</p></div><span className="text-xs text-slate-500">{new Date(item.updatedAt).toLocaleDateString()}</span></div><p className="mt-3 line-clamp-4 whitespace-pre-wrap text-sm text-slate-400">{item.contentText||"Empty draft"}</p><div className="mt-4 flex gap-4"><button onClick={()=>edit(item)} className="text-xs text-violet-300">Edit</button><button onClick={()=>void remove(item.id)} className="text-xs text-rose-300">Delete</button></div></article>)}</div>}</section></main>;
+}
