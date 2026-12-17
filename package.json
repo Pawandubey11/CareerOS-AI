@@ -12,7 +12,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
-    "test": "vitest run"
+    "test": "vitest run",
+    "careeros": "tsx src/cli/index.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
@@ -33,7 +34,8 @@
     "typescript": "^5.8.3",
     "@tailwindcss/postcss": "^4.1.17",
     "tailwindcss": "^4.1.17",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "tsx": "^4.20.6"
   },
   "engines": {
     "node": ">=22.0.0"
