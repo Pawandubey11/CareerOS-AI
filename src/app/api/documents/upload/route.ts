@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   const detected = await fileTypeFromBuffer(bytes);
   if (detected?.mime === "application/pdf" && detected.ext === "pdf") {
     mimeType = "application/pdf";
-  } else if (detected?.mime === "application/zip" && await isValidDocx(bytes)) {
+  } else if ((detected?.mime === "application/zip" || detected?.mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") && await isValidDocx(bytes)) {
     mimeType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
   } else {
     return NextResponse.json({ ok: false, error: "Only structurally valid PDF and DOCX files are accepted." }, { status: 415 });
