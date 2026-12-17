@@ -1,0 +1,3 @@
+export type CandidateFact={id:string;statement:string;category:string;sourceLabel?:string};
+export type DraftClaim={text:string;factIds:string[]};
+export function auditDraftClaims(facts:CandidateFact[],claims:DraftClaim[]){const byId=new Map(facts.map(f=>[f.id,f]));return claims.map(claim=>{const evidence=claim.factIds.map(id=>byId.get(id)).filter((f):f is CandidateFact=>Boolean(f));const missing=claim.factIds.filter(id=>!byId.has(id));return {claim:claim.text,grounded:evidence.length>0&&missing.length===0,missingFactIds:missing,evidence:evidence.map(f=>({id:f.id,statement:f.statement,sourceLabel:f.sourceLabel??"Candidate-provided"}))};});}
