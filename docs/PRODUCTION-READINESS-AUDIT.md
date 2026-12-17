@@ -2,56 +2,53 @@
 
 **Repository:** Pawandubey11/CareerOS-AI  
 **Audit date:** 18 December 2026  
-**Scope:** Static review of the current `main` branch and latest GitHub Actions run. This is not a penetration test or independent security assessment.
+**Scope:** static repository review and CI evidence. This is not a penetration test, live deployment verification, or independent security assessment.
 
-## Verified baseline
+## Verified CI evidence
 
-GitHub Actions run 171 on commit `09b1af14c8982b40b4bf25a0b02a0ba559abeb11` completed successfully. The same run passed PostgreSQL service initialization, Prisma validation, client generation, migration deployment, TypeScript typecheck, Vitest, ESLint and Next.js production build.
+GitHub Actions run 178 on commit `b2b136f9fece86c5b9f8dede0510f655e1e1fb0c` completed successfully. Dependency installation, Prisma validation and client generation, PostgreSQL migration deployment, TypeScript typecheck, Vitest, ESLint, Next.js production build, and cleanup all passed.
 
-This establishes a green CI baseline only. It does not establish production security, deployment readiness, or correct behavior under real infrastructure.
+This run predates the subsequent production-header, database-readiness, and runbook commits. Those newer commits require their own CI run before their code changes can be considered CI-verified.
 
-## Confirmed high-priority gaps
+## Implemented security controls observed in the repository
 
-### 1. Request boundary hardening is inconsistent
+- Auth uses scrypt password hashes, random opaque session tokens stored as SHA-256 digests, HttpOnly/SameSite cookies, and database-backed rate limits.
+- State-changing JSON APIs use explicit same-origin checks, JSON content-type checks, and streamed request byte limits through a shared request helper.
+- Application, profile, fact, document, and interview handlers include user ownership predicates; interview ownership is checked through the parent application.
+- Next.js configuration now adds baseline response headers: nosniff, frame denial, referrer policy, restricted browser permissions, and production HSTS.
+- `/api/health` now checks database reachability and returns 503 when the database query fails.
+- `docs/PRODUCTION-DEPLOYMENT-RUNBOOK.md` defines environment, release, monitoring, backup, restore, and rollback gates.
 
-Several authenticated JSON POST endpoints parse request bodies directly without a shared explicit same-origin/content-type/streamed-byte-limit guard:
+These controls reduce risk but do not prove that every authorization path is correct. Route-by-route review and cross-user tests remain required.
 
-- `/api/applications/reconcile`
-- `/api/jobs/deduplicate`
-- `/api/jobs/inspect`
-- `/api/match/preview`
-- `/api/resume/ats-check`
-- `/api/resume/check`
-- `/api/resume/tailor`
+## Remaining P0/P1 release blockers
 
-Some other write endpoints check `Content-Length`, but that header can be absent or untrusted. A streaming body-size limit is still required to enforce actual bytes read. All mutating routes should share one tested request-boundary utility and consistent error responses.
+### Tenant isolation and authorization
+- Complete the route-by-route review for all read/write operations, nested resources, exports, workspace membership, and role enforcement.
+- Add PostgreSQL-backed cross-user integration tests for read, update, delete, export, and indirect data leakage.
+- Verify shared job records cannot be accessed across workspaces without membership.
 
-### 2. Tenant-isolation verification is incomplete
+### Authentication lifecycle
+- Email verification and password reset/recovery are not implemented.
+- Session listing/revocation UI, expiry cleanup, account recovery lifecycle, and reviewed session rotation are not complete.
+- MFA and independent auth/security review remain future controls depending on the threat model.
 
-Many user-owned queries use `userId` predicates, and interview routes verify ownership through their parent application. However, a complete route-by-route ownership audit and automated cross-user integration suite has not been established. Workspace-scoped job records and workspace role authorization remain particularly important before shared job data is enabled.
+### Documents and storage
+- Documents are text drafts only. Binary upload, file signature validation, malware scanning, private object storage, parsing, PDF/DOCX export, and immutable document snapshots are not implemented.
+- Do not store real resumes or identity documents in this build.
 
-### 3. Authentication lifecycle is incomplete
+### Production operations
+- No staging or production environment has been provisioned or verified in this repository.
+- No external email provider, private object storage, managed Redis worker, monitoring/alerting provider, backup service, or successful restore drill is evidenced.
+- Secrets, TLS, private networking, migration permissions, rollback, retention, and incident response must be configured and tested in owner-controlled infrastructure.
 
-Current auth uses scrypt password hashes, opaque random session tokens stored as digests, HttpOnly cookies, and database rate limits. Still missing are email verification, password reset/recovery, MFA, session management/revocation UI, session rotation policy, expiry cleanup, and a reviewed account lifecycle.
-
-### 4. Operational protections are not yet evidenced
-
-No production deployment, staging environment, external secret manager, private object storage, durable worker service, monitoring/alerting, tested backup restoration, incident response process, load test, accessibility audit, or independent penetration test has been evidenced in this repository review.
-
-### 5. Product workflow gaps
-
-Private text drafts exist, but binary resume upload, malware/type validation, private object storage, parsing, PDF/DOCX export and historical document snapshots are absent. Job ingestion is not yet a durable scheduled workflow. Interview reminders, learning plans, and a complete AI review workflow remain outstanding.
-
-## Required order of work
-
-1. Standardize and test request origin, content-type, streamed body-size limits, and safe error handling across every write API.
-2. Complete route-by-route user/workspace authorization review and cross-user integration tests.
-3. Complete account recovery, email verification, session lifecycle and abuse controls.
-4. Add integration tests against disposable PostgreSQL and end-to-end tests for signup through document/application workflows.
-5. Add secure file storage and document import/export only after storage and upload threat controls are in place.
-6. Add production deployment configuration, secrets, monitoring, backups, restore/rollback drills and operational runbooks.
-7. Complete accessibility, load, dependency/license, secret and independent security assessments before public launch.
+### Quality and assurance
+- PostgreSQL CI is green for run 178, but the newest commits need a fresh green run.
+- End-to-end tests, accessibility audit, representative load tests, dependency/license assessment, and independent penetration test are not evidenced.
+- Matching quality has only a synthetic benchmark; it is not a validated real-world accuracy claim.
 
 ## Release decision
 
-**Not production-ready.** Do not use real candidate resumes, identity documents, passwords reused elsewhere, or production credentials in this development build. A successful CI run is necessary but not sufficient for launch.
+**Not production-ready.** The repository has a functioning development foundation and a green CI baseline, plus additional hardening commits that still need CI verification. Do not onboard real users with sensitive candidate data until all release blockers are closed and staging evidence is reviewed.
+
+See `docs/PRODUCTION-DEPLOYMENT-RUNBOOK.md` for the required deployment and operations checklist.
