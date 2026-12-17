@@ -40,7 +40,7 @@ const ashbySchema = z.object({ jobs: z.array(z.object({
 })) });
 
 export type DiscoveredJob = {
-  externalId: string; source: "GREENHOUSE" | "LEVER" | "ASHBY"; company: string;
+  externalId: string; source: "GREENHOUSE" | "LEVER" | "ASHBY" | "REMOTEOK" | "ARBEITNOW"; company: string;
   title: string; location?: string; description: string; url: string; postedAt?: Date;
 };
 const slug = z.string().min(1).max(100).regex(/^[a-zA-Z0-9_-]+$/);
