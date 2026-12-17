@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
     const serialized = JSON.stringify(input.value);
     if (serialized.length > 20000) return NextResponse.json({ ok: false, error: "Fact value is too large." }, { status: 413 });
     const fact = await prisma.candidateFact.create({
-      data: { userId: user.id, category: input.category, value: input.value, sourceType: input.sourceType, sourceLabel: input.sourceLabel },
+      data: { userId: user.id, category: input.category, value: input.value as Prisma.InputJsonValue, sourceType: input.sourceType, sourceLabel: input.sourceLabel },
     });
     return NextResponse.json({ ok: true, fact }, { status: 201 });
   } catch (error) {
