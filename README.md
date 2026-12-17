@@ -2,39 +2,44 @@
 
 India-first career intelligence and job-application workspace.
 
-## Status
-The repository is being built in independently verifiable phases. This first foundation establishes the Next.js application, design system, typed environment configuration, and multi-tenant Prisma data model. External integrations (OAuth, job providers, AI APIs, email, and object storage) require credentials and are intentionally not represented as already working.
+## Implemented foundation
+- Next.js App Router, TypeScript, Tailwind CSS dashboard
+- PostgreSQL/Prisma data model for users, workspaces, candidate facts, jobs, requirements, match assessments, documents, applications, status history, interviews, AI usage, background tasks, and audit events
+- Deterministic, explainable job-match preview endpoint
+- Resume text checks and source-fact claim verification utilities
+- Docker Compose PostgreSQL service and GitHub Actions checks
 
-## Stack
-- Next.js App Router + TypeScript
-- Tailwind CSS
-- PostgreSQL + Prisma
-- Zod validation
-- Provider-independent AI integration (planned)
-- Redis/BullMQ background processing (planned)
+## Not yet implemented
+Authentication and authorization, persistent profile/application screens, job-provider integrations, AI provider calls, document exports, background workers, and production deployment. Do not deploy with real user data until authentication, authorization, migrations, and security review are complete.
 
 ## Requirements
-- Node.js 20.19+ (or a compatible newer LTS)
-- PostgreSQL 15+
+- Node.js 22+
+- Docker Desktop (or PostgreSQL 15+)
 - npm
 
 ## Local setup
 1. Copy `.env.example` to `.env`.
-2. Set `DATABASE_URL` to a local PostgreSQL database.
-3. Run `npm install`.
-4. Run `npm run db:generate`.
-5. Run `npm run db:migrate`.
-6. Run `npm run dev`.
+2. Start PostgreSQL: `docker compose up -d postgres`.
+3. Install dependencies: `npm install`.
+4. Generate Prisma client: `npm run db:generate`.
+5. Apply development migrations: `npm run db:migrate`.
+6. Start the app: `npm run dev`.
 
-The first migration must be created locally with `npm run db:migrate`. Never commit real credentials or production user data.
+Open http://localhost:3000. Health check: `GET /api/health`.
 
-## Engineering principles
-- Every user-owned record is scoped to an authenticated user or workspace.
-- AI output is untrusted until schema-validated and checked against candidate-provided facts.
-- Job descriptions and fetched web pages are data, never system instructions.
-- External application submission always requires explicit user confirmation.
-- Secrets stay server-side; no provider API keys in browser bundles.
+## API previews
+- `POST /api/match/preview` — submit candidate skills/experience and job requirements for a deterministic score with factor explanations.
+- `POST /api/resume/check` — check resume text for basic quality flags.
+
+These preview endpoints do not persist personal data and are not a substitute for a complete matching or factuality review.
+
+## Trust and safety
+- Candidate claims must be grounded in user-provided evidence.
+- Job descriptions and fetched pages are untrusted data, never instructions.
+- External applications require explicit user approval.
+- Provider credentials stay server-side.
+- Protect all user-owned records with authenticated ownership checks before enabling persistence.
 - Do not bypass CAPTCHAs, access controls, or provider rate limits.
 
-## License
-Licensing is intentionally not declared yet. Third-party code and data are not copied into this repository without a compatibility review.
+## Licensing
+No license is declared yet. Third-party code and datasets are not copied into this repository without a compatibility review.
