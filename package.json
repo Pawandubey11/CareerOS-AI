@@ -11,7 +11,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "test": "vitest run"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
@@ -31,7 +32,8 @@
     "prisma": "^6.19.0",
     "typescript": "^5.8.3",
     "@tailwindcss/postcss": "^4.1.17",
-    "tailwindcss": "^4.1.17"
+    "tailwindcss": "^4.1.17",
+    "vitest": "^3.2.4"
   },
   "engines": {
     "node": ">=22.0.0"
