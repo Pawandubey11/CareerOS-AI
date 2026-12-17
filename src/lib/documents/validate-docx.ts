@@ -1,4 +1,3 @@
-import { open } from "node:fs/promises";
 import yauzl from "yauzl";
 
 const MAX_ENTRIES = 200;
