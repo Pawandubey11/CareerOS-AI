@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { discoverGreenhouse, discoverLever } from "./discovery";
+import { discoverAshby, discoverGreenhouse, discoverLever } from "./discovery";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -19,6 +19,15 @@ describe("public job-board connectors", () => {
   ]),{status:200,headers:{"content-type":"application/json"}})));
   const jobs=await discoverLever("acme");
   expect(jobs[0]).toMatchObject({externalId:"lever-1",source:"LEVER",title:"Frontend Engineer",location:"India"});
+ });
+
+
+ it("maps Ashby job-board responses into normalized records", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+   jobs:[{id:"ashby-1",title:"Data Engineer",location:"India",department:"Data",team:"Platform",isRemote:false,jobUrl:"https://jobs.ashbyhq.com/acme/ashby-1",publishedAt:"2026-10-01T10:00:00Z",descriptionPlain:"Build data pipelines"}]
+  }),{status:200,headers:{"content-type":"application/json"}})));
+  const jobs=await discoverAshby("acme");
+  expect(jobs[0]).toMatchObject({externalId:"ashby-1",source:"ASHBY",title:"Data Engineer",location:"India"});
  });
 
  it("rejects arbitrary URL input rather than fetching user-supplied destinations", async () => {
