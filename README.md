@@ -20,7 +20,7 @@ An India-first career intelligence workspace that combines the strongest product
 - **AI provider adapter:** server-side OpenAI-compatible provider with response validation and HTTPS checks.
 - **Job discovery:** public Greenhouse, Lever and Ashby board connectors, followed by normalization and deduplication.
 - **Pipeline orchestration:** composable discovery → normalize → deduplicate → assess → tailor → verify → export stages.
-- **Interactive tools:** `/match` for role-fit preview, `/tools` for ATS and posting checks, `/profile` for candidate facts, `/applications` for application tracking, and `/interviews` for interview planning.
+- **Interactive tools:** `/match` for role-fit preview, `/tools` for ATS and posting checks, `/profile` for candidate facts, `/applications` for application tracking, `/interviews` for interview planning, and `/documents` for private text-based resume drafts.
 - **Authentication foundation:** signup/login/logout, hashed sessions in HttpOnly cookies, email-keyed rate limits, optional trusted-proxy IP throttling, strict same-origin mutation checks, and protected analysis/profile/application/interview APIs.
 - **Local CLI:** ATS analysis, job-posting inspection and match scoring without uploading candidate files.
 
@@ -56,7 +56,7 @@ See [CLI usage](docs/CLI.md). Examples: `npm run careeros -- ats ./resume.txt`, 
 
 - `GET/PATCH /api/profile`
 - `GET/POST /api/facts` and `PATCH/DELETE /api/facts/:id`
-- `GET/POST /api/applications` and `PATCH/DELETE /api/applications/:id`
+- `GET/POST /api/applications` and `PATCH/DELETE /api/applications/:id`\n- `GET/POST /api/documents` and `PATCH/DELETE /api/documents/:id`
 - Auth: `/api/auth/signup`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`
 
 See `docs/API-REFERENCE.md` and `docs/AUTH-IMPLEMENTATION.md`.
@@ -74,7 +74,7 @@ These preview endpoints are stateless and do not save personal information. The 
 
 ## Important limitations
 
-This is an active foundation build, not production-ready software. Authentication and basic profile/fact/application CRUD now exist, but password recovery, email verification, robust CSRF, full tenant-isolation audit, interview reminders/notifications, job-source connector management UI, secure resume file storage and PDF/DOCX generation, queue workers, broader end-to-end tests, and production deployment configuration remain unfinished. CI validates and applies the committed migrations against a disposable PostgreSQL database; production migrations still require a reviewed backup and deployment plan.
+This is an active foundation build, not production-ready software. Authentication and basic profile/fact/application CRUD now exist, but password recovery, email verification, robust CSRF, full tenant-isolation audit, interview reminders/notifications, job-source connector management UI, secure resume file storage and PDF/DOCX import/export, queue workers, broader end-to-end tests, and production deployment configuration remain unfinished. CI validates and applies the committed migrations against a disposable PostgreSQL database; production migrations still require a reviewed backup and deployment plan.
 
 Do not deploy with real candidate data until remaining authorization checks, account recovery, CSRF/rate-limit controls, secure document storage, database operations, and an independent security review are complete. AI output must be validated and grounded in candidate facts. Job descriptions are untrusted input. External applications must remain user-approved.
 
