@@ -53,3 +53,35 @@ These endpoints now require an authenticated session and return HTTP 401 otherwi
 - `POST /api/match/preview`
 
 Authentication is an initial security layer, not a complete production security certification. Password reset, verified email, per-IP abuse controls, full authorization on future persisted data operations, session management UI, and independent security review remain outstanding.
+
+
+## Candidate workspace APIs
+
+### `GET /api/profile`
+Returns the signed-in user's basic profile, up to 100 of their candidate facts, and their workspace memberships. Requires a valid session.
+
+### `PATCH /api/profile`
+Updates the signed-in user's display name. Requires same-origin JSON and a valid session.
+
+### `GET /api/facts`
+Lists only the authenticated user's candidate facts. Optional `category` query parameter filters by category.
+
+### `POST /api/facts`
+Creates a candidate fact with `category`, JSON-object `value`, optional `sourceType` and optional `sourceLabel`. The value is size-limited. New facts are unverified by default.
+
+### `PATCH /api/facts/:id` and `DELETE /api/facts/:id`
+Update or delete only a fact owned by the current user. Verification is a user review state, not independent credential validation.
+
+## Application tracker APIs
+
+### `GET /api/applications`
+Lists only the authenticated user's applications, with recent status events and interview records.
+
+### `POST /api/applications`
+Creates an application using `company`, `roleTitle`, optional `jobUrl`, optional `notes`, and optional initial `status`. Creation and initial status event are committed in one database transaction.
+
+### `PATCH /api/applications/:id`
+Updates application details and/or status. Status changes must follow the explicit transition graph in `src/lib/applications/status.ts`. The update uses an optimistic concurrency predicate and writes the status event in the same transaction.
+
+### `DELETE /api/applications/:id`
+Deletes only an application owned by the current user. Related events/interviews are removed by database cascade.
