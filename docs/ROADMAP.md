@@ -254,3 +254,14 @@ Persistent application tracking is now available for signed-in users:
 - `/applications` provides a basic user-facing tracker with create, status update, and delete actions.
 
 This is the first persistent application workflow, not the full lifecycle module. Interview CRUD, reminders/notifications, linked job records with workspace membership checks, import/reconciliation persistence, pagination and integration tests remain outstanding.
+
+
+## 11. Interview planner and auth hardening — 18 December 2026
+
+- Added user-scoped interview list/create/update/delete endpoints nested under an application. Interview reads and writes verify ownership through the parent application.
+- Added `/interviews` planner UI for scheduling interview types, date/time, location and preparation notes.
+- State-changing API requests now require an explicit same-origin `Origin` header, with `APP_ORIGIN` for reverse-proxy deployments.
+- Added optional IP throttling for signup/login only when `TRUSTED_CLIENT_IP_HEADER` is configured to a single-IP header overwritten by a trusted reverse proxy. Email-keyed limits remain active independently.
+- Added unit tests for origin validation and trusted-proxy IP extraction.
+
+Remaining identity and production gaps include password reset, email verification, MFA, session rotation/management, expired-session cleanup, deployment-specific proxy configuration and independent security review. Interview reminders/notifications and end-to-end tenant-isolation tests are also still outstanding.
