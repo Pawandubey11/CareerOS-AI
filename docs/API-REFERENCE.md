@@ -94,3 +94,14 @@ Lists interviews for an application owned by the signed-in user, or creates an i
 
 ### `PATCH/DELETE /api/applications/:id/interviews/:interviewId`
 Updates or deletes only an interview belonging to the specified application and an application owned by the signed-in user. Supports interview type, scheduled date/time, location and notes.
+
+
+## Private document APIs
+
+### `GET/POST /api/documents`
+Lists the authenticated user's private text drafts or creates a draft with `kind`, `title` and `contentText`. The text body is limited to 100,000 characters. No uploaded binary files are accepted by this endpoint.
+
+### `PATCH/DELETE /api/documents/:id`
+Updates or deletes only a document owned by the current user. Each successful edit increments the document version counter. This is a current-version counter, not a full historical snapshot store.
+
+The `/documents` page provides text-draft creation, editing and deletion. PDF/DOCX import/export and private object storage are not implemented yet.
