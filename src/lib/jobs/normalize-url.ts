@@ -1,0 +1,3 @@
+const TRACKING_KEYS=new Set(["utm_source","utm_medium","utm_campaign","utm_term","utm_content","utm_id","gclid","fbclid","mc_cid","mc_eid"]);
+export function normalizeJobUrl(input:string):string|null{try{const url=new URL(input);if(!["http:","https:"].includes(url.protocol)||url.username||url.password)return null;url.protocol="https:";url.hostname=url.hostname.toLowerCase().replace(/^www\./,"");url.hash="";for(const key of [...url.searchParams.keys()])if(TRACKING_KEYS.has(key.toLowerCase()))url.searchParams.delete(key);url.searchParams.sort();url.pathname=url.pathname.replace(/\/{2,}/g,"/").replace(/\/$/,"")||"/";return url.toString();}catch{return null;}}
+export function jobUrlKey(input:string){return normalizeJobUrl(input)??input.trim();}
