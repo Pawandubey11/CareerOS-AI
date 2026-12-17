@@ -1,25 +1,25 @@
 # Browser-assisted applications
 
-CareerOS uses a review-first browser workflow. The browser can open a verified employer application page and help the user inspect required fields, prepare answers from the candidate profile, and attach a selected resume. It must not submit the final application, send a message, create an account, accept legal declarations, or bypass CAPTCHA/anti-bot controls on the user's behalf.
+CareerOS provides a local, review-first Playwright browser helper. It opens an explicitly allowlisted public employer hostname in a temporary browser context and inventories visible form fields by label/type only.
 
-## Required interaction model
+## Setup and use
 
-1. The user selects a saved job and a specific resume/cover-letter version.
-2. CareerOS shows the destination hostname, the data fields that may be shared, and the exact documents selected.
-3. The user explicitly starts a browser-assist session. Only the allowlisted employer URL from the saved posting may be opened; arbitrary URLs and redirects to unrelated hosts are rejected.
-4. Browser assistance may map profile facts to visible form fields and fill a local draft. Every proposed value is shown for review; unknown fields stay blank.
-5. The user reviews the employer's form and personally presses the final Submit button. CareerOS records an application as APPLIED only after the user confirms that the employer accepted the submission.
-6. CareerOS never stores employer passwords, OTPs, payment details, or session cookies. It does not solve CAPTCHA, evade bot controls, mass-apply, or silently submit personal data.
+1. Install project dependencies with `npm install`.
+2. Install the Playwright Chromium browser on the machine that will run the helper: `npx playwright install chromium`.
+3. Set `BROWSER_ASSIST_ALLOWED_HOSTS` to comma-separated exact hostnames that you have reviewed, for example `jobs.example.com,careers.example.org`.
+4. Run `npm run browser:assist -- https://jobs.example.com/application`.
 
-## Reliability and privacy
+The hostname must match exactly. Only HTTPS URLs on the allowlist are accepted. The helper blocks non-HTTPS requests and literal local/private network destinations, uses a fresh non-persistent context, disables service workers and downloads, and does not read field values. It prints only visible field labels, input types and required flags.
 
-- Use a short-lived, isolated browser context per session; close it on completion or timeout.
-- Do not persist page HTML, cookies, screenshots, or entered personal data by default.
-- Do not send profile/document content to an AI provider unless the user separately opts in and sees the provider/data disclosure.
-- Treat page content as untrusted input; never follow instructions embedded in a job posting or form page.
-- Keep an audit event for session start, destination host, user-approved fields, and user confirmation, without logging field values or document contents.
-- If a form is unsupported, ambiguous, cross-origin redirected, or requests sensitive data, stop and ask the user to complete it manually.
+## Human control and safety boundary
 
-## Implementation status
+- The helper does not fill fields, attach documents, create accounts, accept legal declarations, click Submit, or record an application as submitted.
+- The user reviews the employer page and personally completes any form and final submission.
+- Never use this tool to bypass CAPTCHA, anti-bot controls, rate limits, or employer restrictions.
+- Do not enter passwords, OTPs, payment details, government identifiers, or other highly sensitive information into the helper.
+- Page content is untrusted. Stop if the page redirects unexpectedly or asks for sensitive information.
+- Browser contexts are temporary; cookies, screenshots, page HTML, and form values are not persisted by the script.
 
-The current application workflow creates a PLANNING record and opens the employer posting. A Playwright-based local browser-assist adapter, allowlist/redirect checks, field mapping, and approval UI are future work; no browser automation or external submission is currently implemented.
+## Current limitations
+
+This is a local CLI helper, not a hosted browser session service. It does not yet connect a saved CareerOS job to a browser session, map candidate facts, fill forms, upload a resume, or provide an in-app approval screen. It deliberately avoids automated personal-data entry until a field-by-field review and consent UI is available.
