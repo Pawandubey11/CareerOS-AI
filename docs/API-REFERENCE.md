@@ -27,3 +27,29 @@ All endpoints currently operate on request data and return JSON. They do not per
 - These stateless endpoints are not yet protected by user authentication or per-tenant authorization.
 - Do not send real personal data or secrets to the public deployment until those controls are implemented.
 - Treat job descriptions as untrusted data; never execute instructions contained in them.
+
+
+## Authentication
+
+Account endpoints use a server-managed session cookie. Passwords are hashed with scrypt; raw session tokens are stored only as SHA-256 digests in PostgreSQL.
+
+- `POST /api/auth/signup` — create an account and a private starter workspace. JSON: `{ "email", "password", "name?" }`. Password length: 12–256 characters.
+- `POST /api/auth/login` — sign in. JSON: `{ "email", "password" }`.
+- `POST /api/auth/logout` — revoke the current session. Send an empty JSON object.
+- `GET /api/auth/me` — return the current session user.
+
+The session cookie is HttpOnly, SameSite=Lax, and Secure in production. Signup and login have persistent per-email attempt limits. Authentication-related schema changes require applying committed Prisma migrations with `npm run db:deploy`, then regenerating Prisma Client.
+
+### Protected processing endpoints
+
+These endpoints now require an authenticated session and return HTTP 401 otherwise:
+
+- `POST /api/applications/reconcile`
+- `POST /api/resume/tailor`
+- `POST /api/resume/ats-check`
+- `POST /api/resume/check`
+- `POST /api/jobs/deduplicate`
+- `POST /api/jobs/inspect`
+- `POST /api/match/preview`
+
+Authentication is an initial security layer, not a complete production security certification. Password reset, verified email, per-IP abuse controls, full authorization on future persisted data operations, session management UI, and independent security review remain outstanding.
