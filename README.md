@@ -15,13 +15,14 @@ An India-first career intelligence workspace that combines the strongest product
 - **Job URL normalization:** conservative canonicalization that removes known tracking parameters but retains functional requisition parameters.
 - **Job deduplication:** groups by canonical posting URL, requisition ID, or conservative company/title/location identity.
 - **Posting trust inspection:** flags instruction-like content, requests for personal data, payment pressure, and credential requests.
+- **Resume workspace:** structured resume builder with live text-first preview, saved drafts, PDF/DOCX export, and private PDF/DOCX original uploads with malware scanning integration.
 - **Resume intelligence:** weighted ATS diagnostics, advisory job-phrase coverage, hidden-character/placeholder checks, and candidate-evidence claim auditing that flags unsupported metrics.
 - **Application lifecycle:** validated status transitions, user-scoped persistent application CRUD, transactional status history, and an application tracker UI.
 - **AI provider adapter:** server-side OpenAI-compatible provider with response validation and HTTPS checks.
 - **Job discovery and enrichment:** authenticated Greenhouse, Lever and Ashby board discovery, workspace persistence, idempotent source-key upserts, HTML cleanup, and advisory skill/experience/education extraction. Use `/jobs` to add a public board and search saved roles.
 - **Application preparation:** creates a review-first planning record from a discovered role and opens the employer posting for manual completion. CareerOS does not auto-submit external forms.
 - **Pipeline orchestration:** composable discovery → normalize → deduplicate → assess → tailor → verify → export stages.
-- **Interactive tools:** `/match` for role-fit preview, `/tools` for ATS and posting checks, `/profile` for candidate facts, `/jobs` for job discovery, `/applications` for application tracking, `/interviews` for interview planning, and `/documents` for private resume drafts and exports.
+- **Interactive tools:** `/match` for role-fit preview, `/tools` for ATS and posting checks, `/profile` for candidate facts, `/jobs` for job discovery, `/resume-builder` for structured resume editing and live preview, `/applications` for application tracking, `/interviews` for interview planning, and `/documents` for private resume drafts and exports.
 - **Authentication foundation:** signup/login/logout, hashed sessions in HttpOnly cookies, email-keyed rate limits, optional trusted-proxy IP throttling, strict same-origin mutation checks, and protected analysis/profile/application/interview APIs.
 - **Local CLI:** ATS analysis, job-posting inspection and match scoring without uploading candidate files.
 
