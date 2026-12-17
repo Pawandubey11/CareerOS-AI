@@ -1,0 +1,3 @@
+import {describe,it,expect} from "vitest";
+import {deduplicateJobs} from "./deduplicate";
+describe("deduplicateJobs",()=>{it("groups tracking variants of the same posting URL",()=>{const groups=deduplicateJobs([{id:"a",company:"Acme Pvt Ltd",title:"Engineer",url:"https://www.acme.com/jobs/1?utm_source=x"},{id:"b",company:"Acme",title:"Engineer",url:"https://acme.com/jobs/1"}]);expect(groups).toHaveLength(1);expect(groups[0].duplicates).toEqual(["b"]);});it("does not collapse different requisition IDs in query strings",()=>{const groups=deduplicateJobs([{id:"a",company:"Acme",title:"Engineer",url:"https://jobs.acme.com/apply?gh_jid=11"},{id:"b",company:"Acme",title:"Engineer",url:"https://jobs.acme.com/apply?gh_jid=22"}]);expect(groups).toHaveLength(2);});});
