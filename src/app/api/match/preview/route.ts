@@ -29,8 +29,7 @@ export async function POST(request:Request){
  if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
 
  
- const user = await getCurrentUser();
- if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
+
 try{
   const body=input.parse(await request.json());
   const result=assessMatch(body.profile,body.job);
