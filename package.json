@@ -13,7 +13,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "test": "vitest run",
-    "careeros": "tsx src/cli/index.ts"
+    "careeros": "tsx src/cli/index.ts",
+    "browser:assist": "tsx scripts/browser-assist.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
@@ -27,7 +28,8 @@
     "docx": "^9.5.1",
     "file-type": "^21.0.0",
     "pdfkit": "^0.17.2",
-    "yauzl": "^3.2.0"
+    "yauzl": "^3.2.0",
+    "playwright": "^1.57.0"
   },
   "devDependencies": {
     "@types/node": "^22.15.30",
