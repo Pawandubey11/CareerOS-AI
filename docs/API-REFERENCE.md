@@ -1,6 +1,6 @@
-# Preview API reference
+# API reference
 
-All endpoints currently operate on request data and return JSON. They do not persist candidate information. Authentication, rate limiting, tenant authorization and production request logging must be added before deployment.
+The API includes authenticated workspace operations and stateless analysis previews. Production readiness still requires a broader tenant-isolation audit, monitoring, lifecycle controls and independent security review.
 
 ## Health
 - `GET /api/health`
@@ -10,7 +10,11 @@ All endpoints currently operate on request data and return JSON. They do not per
 - `POST /api/match/preview`
 - Accepts a candidate profile and job criteria; returns weighted explainable match factors, missing skills, blockers and confidence.
 
-## Job utilities
+## Job discovery and utilities
+- `GET /api/jobs/discover` — list saved jobs in the signed-in user's first workspace, including extracted requirements.
+- `POST /api/jobs/discover` — discover and persist jobs from a public Greenhouse, Lever or Ashby board. JSON: `{ "provider": "GREENHOUSE|LEVER|ASHBY", "board": "public-board-slug" }`. The route accepts a slug rather than an arbitrary URL and upserts provider IDs.
+- Enrichment is deterministic and advisory: HTML cleanup, skill/experience/education phrase extraction, remote-language and employment-type hints. It does not infer candidate qualifications or salary.
+
 - `POST /api/jobs/deduplicate` — accepts up to 500 job records and returns conservative duplicate groups.
 - `POST /api/jobs/inspect` — inspects a job description for suspicious instructions, personal-data requests, payment pressure and credential requests.
 
@@ -104,7 +108,7 @@ Lists the authenticated user's private text drafts or creates a draft with `kind
 ### `PATCH/DELETE /api/documents/:id`
 Updates or deletes only a document owned by the current user. Each successful edit increments the document version counter. This is a current-version counter, not a full historical snapshot store.
 
-The `/documents` page provides text-draft creation, editing and deletion. PDF/DOCX import/export and private object storage are not implemented yet.
+The `/documents` page provides text-draft creation, editing and deletion. Uploaded originals can be downloaded; text drafts can be exported to PDF or DOCX. Uploaded binary files are not converted.
 
 
 ## Resume file storage and exports
