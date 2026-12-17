@@ -1,0 +1,45 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/auth/session";
+import { hasValidRequestOrigin, isJsonRequest } from "@/lib/auth/request";
+
+const schema = z.object({
+  category: z.string().trim().min(1).max(80),
+  value: z.unknown(),
+  sourceType: z.enum(["USER_INPUT", "RESUME", "DOCUMENT", "IMPORT"]).default("USER_INPUT"),
+  sourceLabel: z.string().trim().max(200).optional(),
+}).strict();
+
+export async function GET(request: Request) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
+  const { searchParams } = new URL(request.url);
+  const category = searchParams.get("category");
+  const facts = await prisma.candidateFact.findMany({
+    where: { userId: user.id, ...(category ? { category: category.slice(0, 80) } : {}) },
+    orderBy: { updatedAt: "desc" },
+    take: 200,
+  });
+  return NextResponse.json({ ok: true, facts });
+}
+
+export async function POST(request: Request) {
+  if (!hasValidRequestOrigin(request)) return NextResponse.json({ ok: false, error: "Invalid request origin." }, { status: 403 });
+  if (!isJsonRequest(request)) return NextResponse.json({ ok: false, error: "JSON request required." }, { status: 415 });
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
+  if (Number(request.headers.get("content-length") ?? 0) > 32768) return NextResponse.json({ ok: false, error: "Request too large." }, { status: 413 });
+  try {
+    const input = schema.parse(await request.json());
+    const serialized = JSON.stringify(input.value);
+    if (serialized.length > 20000) return NextResponse.json({ ok: false, error: "Fact value is too large." }, { status: 413 });
+    const fact = await prisma.candidateFact.create({
+      data: { userId: user.id, category: input.category, value: input.value as object, sourceType: input.sourceType, sourceLabel: input.sourceLabel },
+    });
+    return NextResponse.json({ ok: true, fact }, { status: 201 });
+  } catch (error) {
+    if (error instanceof z.ZodError) return NextResponse.json({ ok: false, error: "Invalid fact.", issues: error.issues }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "Unable to save fact." }, { status: 500 });
+  }
+}
