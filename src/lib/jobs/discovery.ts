@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const greenhouseSchema = z.array(z.object({
+const greenhouseSchema = z.object({ jobs: z.array(z.object({
   id: z.union([z.string(), z.number()]),
   title: z.string(),
   location: z.object({ name: z.string().optional() }).optional(),
@@ -8,7 +8,7 @@ const greenhouseSchema = z.array(z.object({
   absolute_url: z.string().url(),
   updated_at: z.string().optional(),
   departments: z.array(z.object({ name: z.string() })).optional(),
-}));
+})) });
 const leverSchema = z.array(z.object({
   id: z.string(),
   text: z.string(),
@@ -39,7 +39,7 @@ export async function discoverGreenhouse(boardToken: string): Promise<Discovered
   const token = slug.parse(boardToken);
   const url = new URL(`https://boards-api.greenhouse.io/v1/boards/${token}/jobs?content=true`);
   const rows = greenhouseSchema.parse(await getJson(url));
-  return rows.map((job) => ({
+  return rows.jobs.map((job) => ({
     externalId: String(job.id), source: "GREENHOUSE", company: token, title: job.title,
     location: job.location?.name, description: job.content ?? "", url: job.absolute_url,
     postedAt: job.updated_at ? new Date(job.updated_at) : undefined,
