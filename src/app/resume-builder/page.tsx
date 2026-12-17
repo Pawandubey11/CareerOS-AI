@@ -1,0 +1,68 @@
+"use client";
+import { useMemo, useState } from "react";
+import Link from "next/link";
+
+type Fields = { fullName: string; email: string; phone: string; location: string; links: string; summary: string; skills: string; experience: string; education: string; projects: string };
+const initial: Fields = { fullName: "", email: "", phone: "", location: "", links: "", summary: "", skills: "", experience: "", education: "", projects: "" };
+const sections: { key: keyof Fields; label: string; hint: string; rows: number }[] = [
+  { key: "summary", label: "Professional summary", hint: "A concise summary grounded in your real experience.", rows: 3 },
+  { key: "skills", label: "Skills", hint: "Separate skills with commas or new lines.", rows: 3 },
+  { key: "experience", label: "Experience", hint: "Role, organization, dates and evidence-based achievements.", rows: 7 },
+  { key: "education", label: "Education", hint: "Qualification, institution and dates.", rows: 4 },
+  { key: "projects", label: "Projects & activities", hint: "Project, your contribution, tools and outcomes.", rows: 5 },
+];
+export default function ResumeBuilderPage() {
+  const [fields, setFields] = useState<Fields>(initial);
+  const [documentId, setDocumentId] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const text = useMemo(() => [
+    fields.fullName, [fields.email, fields.phone, fields.location].filter(Boolean).join(" | "), fields.links,
+    "PROFESSIONAL SUMMARY", fields.summary, "SKILLS", fields.skills,
+    "EXPERIENCE", fields.experience, "EDUCATION", fields.education, "PROJECTS & ACTIVITIES", fields.projects,
+  ].filter((value) => value.trim()).join("\n\n"), [fields]);
+  function update(key: keyof Fields, value: string) { setFields((current) => ({ ...current, [key]: value })); }
+  async function save() {
+    setBusy(true); setMessage("");
+    try {
+      const response = await fetch(documentId ? "/api/documents/" + documentId : "/api/documents", {
+        method: documentId ? "PATCH" : "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "RESUME", title: "Resume builder draft", contentText: text }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to save resume.");
+      setDocumentId(data.document.id); setMessage("Resume draft saved. Review every detail before exporting or sharing.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Unable to save resume."); }
+    finally { setBusy(false); }
+  }
+  return <main className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
+    <Link href="/" className="text-sm text-violet-300">← Dashboard</Link>
+    <header className="mt-7"><p className="text-xs font-semibold uppercase tracking-[.2em] text-violet-300">Resume studio</p><h1 className="mt-2 text-3xl font-semibold">Resume builder & live preview</h1><p className="mt-2 text-sm text-slate-400">Build a structured text-first resume, preview changes as you type, then export a PDF or DOCX from your saved draft.</p></header>
+    {message && <p role="status" className="mt-5 rounded-xl border border-violet-300/20 bg-violet-300/10 p-3 text-sm">{message}</p>}
+    <div className="mt-7 grid gap-6 xl:grid-cols-[1fr_1fr]">
+      <section className="rounded-2xl border border-white/10 bg-white/[.03] p-6">
+        <h2 className="text-lg font-semibold">Your information</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {([{key:"fullName",label:"Name"},{key:"email",label:"Email"},{key:"phone",label:"Phone"},{key:"location",label:"Location"},{key:"links",label:"Portfolio / LinkedIn / GitHub"}] as const).map((item) => <label key={item.key} className="text-sm">{item.label}<input value={fields[item.key]} onChange={(e) => update(item.key,e.target.value)} maxLength={500} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5"/></label>)}
+        </div>
+        {sections.map((section) => <label key={section.key} className="mt-5 block text-sm font-medium">{section.label}<span className="mt-1 block text-xs font-normal text-slate-500">{section.hint}</span><textarea value={fields[section.key]} onChange={(e) => update(section.key,e.target.value)} maxLength={20000} rows={section.rows} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-3 text-sm leading-6"/></label>)}
+        <button onClick={() => void save()} disabled={busy || !fields.fullName.trim()} className="mt-5 rounded-xl bg-violet-500 px-5 py-3 text-sm font-semibold disabled:opacity-50">{busy ? "Saving…" : documentId ? "Update resume draft" : "Save resume draft"}</button>
+      </section>
+      <section className="min-w-0">
+        <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Live preview</h2><span className="text-xs text-slate-500">Text-first layout</span></div>
+        <article className="mt-4 min-h-[700px] whitespace-pre-wrap break-words rounded-xl bg-white p-8 text-sm leading-7 text-slate-900 shadow-xl sm:p-10">
+          {fields.fullName && <h3 className="mb-1 text-2xl font-bold">{fields.fullName}</h3>}
+          {[fields.email,fields.phone,fields.location,fields.links].filter(Boolean).join(" · ") && <p className="mb-5 text-xs text-slate-600">{[fields.email,fields.phone,fields.location,fields.links].filter(Boolean).join(" · ")}</p>}
+          {sections.map((section) => fields[section.key].trim() ? <section key={section.key} className="mb-5"><h4 className="mb-2 border-b border-slate-300 pb-1 text-xs font-bold uppercase tracking-wider">{section.label}</h4><p>{fields[section.key]}</p></section> : null)}
+          {!text.trim() && <p className="text-slate-400">Start entering information to see your resume preview.</p>}
+        </article>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button disabled={!documentId} onClick={() => { window.location.href = "/api/documents/" + documentId + "/export?format=pdf"; }} className="rounded-xl border border-white/15 px-4 py-2.5 text-sm disabled:opacity-40">Export PDF</button>
+          <button disabled={!documentId} onClick={() => { window.location.href = "/api/documents/" + documentId + "/export?format=docx"; }} className="rounded-xl border border-white/15 px-4 py-2.5 text-sm disabled:opacity-40">Export DOCX</button>
+          <Link href="/documents" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm">Document library</Link>
+        </div>
+        <p className="mt-3 text-xs leading-5 text-slate-500">Exports are generated from the saved text draft. This preview is not a pixel-perfect rendering of the exported file. Do not add claims, credentials or metrics unless they are accurate and yours.</p>
+      </section>
+    </div>
+  </main>;
+}
