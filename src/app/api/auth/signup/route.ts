@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth/password";
 import { createUserSession } from "@/lib/auth/session";
-import { authRateKey, consumeAuthAttempt } from "@/lib/auth/rate-limit";
+import { authRateKey, consumeAuthAttempt, trustedClientIp } from "@/lib/auth/rate-limit";
 import { hasValidRequestOrigin, isJsonRequest } from "@/lib/auth/request";
 
 const schema = z.object({
@@ -20,6 +20,8 @@ export async function POST(request: Request) {
     const email = input.email.toLowerCase();
     const allowed = await consumeAuthAttempt(authRateKey("signup", email), 5, 60 * 60);
     if (!allowed) return NextResponse.json({ ok: false, error: "Too many attempts. Try again later." }, { status: 429 });
+    const clientIp = trustedClientIp(request);
+    if (clientIp && !(await consumeAuthAttempt(authRateKey("signup-ip", clientIp), 20, 60 * 60))) return NextResponse.json({ ok: false, error: "Too many attempts. Try again later." }, { status: 429 });
     const passwordHash = await hashPassword(input.password);
     const user = await prisma.$transaction(async (tx) => {
       const created = await tx.user.create({ data: { email, name: input.name, passwordHash } });
