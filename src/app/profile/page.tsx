@@ -37,7 +37,7 @@ export default function ProfilePage() {
   }
   async function addFact(e:FormEvent) {
     e.preventDefault();setMessage("");
-    let parsed:unknown={text:value.trim()};
+    const parsed:unknown={text:value.trim()};
     const r=await fetch("/api/facts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({category:category.trim(),value:parsed,sourceType:"USER_INPUT",...(sourceLabel.trim()?{sourceLabel:sourceLabel.trim()}:{})})});
     const d=await r.json();if(!r.ok){setMessage(d.error||"Unable to add fact.");return;}
     setFacts(current=>[d.fact,...current]);setValue("");setSourceLabel("");setMessage("Fact added. Verify it only after checking the source.");
