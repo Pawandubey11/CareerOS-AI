@@ -8,8 +8,7 @@ export async function POST(request:Request){
  if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
 
  
- const user = await getCurrentUser();
- if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
+
 try{
   const {text,jobDescription}=schema.parse(await request.json());
   return NextResponse.json({ok:true,...analyzeAts(text,jobDescription)});
