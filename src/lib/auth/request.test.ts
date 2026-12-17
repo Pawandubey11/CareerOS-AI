@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { hasValidRequestOrigin, isJsonRequest } from "./request";
+import { hasValidRequestOrigin, isJsonRequest, readJsonBody } from "./request";
 
 afterEach(() => {
   delete process.env.APP_ORIGIN;
@@ -49,7 +49,47 @@ describe("JSON request validation", () => {
     }))).toBe(true);
     expect(isJsonRequest(new Request("https://careeros.example"))).toBe(false);
     expect(isJsonRequest(new Request("https://careeros.example", {
-      headers: { "content-type": "text/plain" },
+      headers: { "content-type": "application/jsonp" },
     }))).toBe(false);
+  });
+});
+
+describe("bounded JSON body parsing", () => {
+  it("parses valid JSON when Content-Length is absent", async () => {
+    const request = new Request("https://careeros.example/api/test", {
+      method: "POST",
+      body: JSON.stringify({ ok: true }),
+      headers: { "content-type": "application/json" },
+    });
+    await expect(readJsonBody(request, 100)).resolves.toEqual({
+      ok: true,
+      value: { ok: true },
+    });
+  });
+
+  it("rejects oversized bodies even without Content-Length", async () => {
+    const request = new Request("https://careeros.example/api/test", {
+      method: "POST",
+      body: JSON.stringify({ message: "x".repeat(200) }),
+    });
+    await expect(readJsonBody(request, 32)).resolves.toEqual({
+      ok: false,
+      status: 413,
+      error: "Request body is too large.",
+    });
+  });
+
+  it("rejects invalid JSON and declared oversized bodies", async () => {
+    const invalid = new Request("https://careeros.example/api/test", {
+      method: "POST",
+      body: "{",
+    });
+    const oversized = new Request("https://careeros.example/api/test", {
+      method: "POST",
+      body: "{}",
+      headers: { "content-length": "999" },
+    });
+    expect((await readJsonBody(invalid, 100)).status).toBe(400);
+    expect((await readJsonBody(oversized, 10)).status).toBe(413);
   });
 });

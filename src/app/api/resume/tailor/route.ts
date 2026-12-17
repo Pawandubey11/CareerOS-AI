@@ -2,6 +2,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { buildTailoringPlan, resumeReviewReadiness } from "@/lib/resume/tailor";
+import { hasValidRequestOrigin, isJsonRequest, readJsonBody } from "@/lib/auth/request";
 
 const schema = z.object({
   targetRole: z.string().trim().min(1).max(160),
@@ -13,20 +14,28 @@ const schema = z.object({
     value: z.string().min(1).max(2000),
     verified: z.boolean(),
     sourceLabel: z.string().max(160).optional(),
-  })).max(200),
+  }).strict()).max(200),
   review: z.object({
     factualityPassed: z.boolean(),
     atsReviewed: z.boolean(),
     candidateApproved: z.boolean(),
-  }).optional(),
-});
+  }).strict().optional(),
+}).strict();
 
 export async function POST(request: Request) {
-  
- const user = await getCurrentUser();
- if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
-try {
-    const input = schema.parse(await request.json());
+  if (!hasValidRequestOrigin(request)) {
+    return NextResponse.json({ ok: false, error: "Invalid request origin." }, { status: 403 });
+  }
+  if (!isJsonRequest(request)) {
+    return NextResponse.json({ ok: false, error: "JSON request required." }, { status: 415 });
+  }
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
+
+  const body = await readJsonBody(request, 512 * 1024);
+  if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
+  try {
+    const input = schema.parse(body.value);
     const plan = buildTailoringPlan(input);
     return NextResponse.json({
       ok: true,
