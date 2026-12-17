@@ -7,6 +7,5 @@ export async function POST(request:Request){
  const user = await getCurrentUser();
  if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
 
- const user = await getCurrentUser();
- if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
+
 try{const body=schema.parse(await request.json());return NextResponse.json({ok:true,groups:deduplicateJobs(body.jobs)});}catch(error){if(error instanceof z.ZodError)return NextResponse.json({ok:false,error:"Invalid job list",issues:error.issues},{status:400});return NextResponse.json({ok:false,error:"Unable to deduplicate jobs."},{status:400});}}
