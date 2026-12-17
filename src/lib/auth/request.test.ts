@@ -89,7 +89,11 @@ describe("bounded JSON body parsing", () => {
       body: "{}",
       headers: { "content-length": "999" },
     });
-    expect((await readJsonBody(invalid, 100)).status).toBe(400);
-    expect((await readJsonBody(oversized, 10)).status).toBe(413);
+    const invalidResult = await readJsonBody(invalid, 100);
+    const oversizedResult = await readJsonBody(oversized, 10);
+    expect(invalidResult.ok).toBe(false);
+    expect(oversizedResult.ok).toBe(false);
+    if (!invalidResult.ok) expect(invalidResult.status).toBe(400);
+    if (!oversizedResult.ok) expect(oversizedResult.status).toBe(413);
   });
 });
