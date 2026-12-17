@@ -1,3 +1,4 @@
+import { getCurrentUser } from "@/lib/auth/session";
 import {NextResponse} from "next/server";
 import {z} from "zod";
 import {assessMatch} from "@/lib/matching/unified";
@@ -24,7 +25,13 @@ const input=z.object({
  })
 });
 export async function POST(request:Request){
- try{
+ const user = await getCurrentUser();
+ if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
+
+ 
+ const user = await getCurrentUser();
+ if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
+try{
   const body=input.parse(await request.json());
   const result=assessMatch(body.profile,body.job);
   return NextResponse.json({ok:true,...result});
