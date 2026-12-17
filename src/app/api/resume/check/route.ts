@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   try {
     const parsed = schema.parse(body.value);
-    return NextResponse.json({ ok: true, ...checkResumeText(parsed.text) });
+    return NextResponse.json(checkResumeText(parsed.text));
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ ok: false, error: "Resume text must be under 30,000 characters.", issues: error.issues }, { status: 400 });
