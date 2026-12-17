@@ -32,3 +32,8 @@ A weighted average can make a candidate look like a strong fit even when a manda
 unified.test.ts covers aliases, missing must-haves, unknown factors, multiple blockers, remote work, overqualification and evidence confidence. These are deterministic synthetic tests, not a representative labor-market dataset. Current weights and caps are product heuristics. They must be calibrated against reviewed, consented, appropriately anonymized examples and evaluated for false positives, false negatives and subgroup fairness before being described as empirically superior or used for consequential decisions.
 
 The score is advisory and must not be used as an automatic rejection or hiring decision.
+
+
+## Synthetic regression benchmark
+
+`src/lib/matching/benchmark.ts` compares the unified score with a naive keyword-overlap baseline on two fixed fixtures. It demonstrates one specific failure mode: a keyword-only baseline can score a profile at 80% despite a missing mandatory skill, while the unified engine applies the must-have cap. This is a regression test for a known edge case—not evidence of overall predictive accuracy or superiority on real hiring data.
