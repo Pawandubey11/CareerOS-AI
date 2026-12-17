@@ -20,6 +20,17 @@ const leverSchema = z.array(z.object({
 }));
 
 
+const remoteOkSchema = z.array(z.object({
+  id: z.union([z.string(), z.number()]).optional(), position: z.string().optional(), company: z.string().optional(),
+  description: z.string().optional(), url: z.string().url().optional(), date: z.string().optional(),
+  location: z.string().optional(), tags: z.array(z.string()).optional(),
+}).passthrough());
+const arbeitnowSchema = z.object({ data: z.array(z.object({
+  slug: z.string().optional(), title: z.string(), company_name: z.string().optional(),
+  description: z.string().optional(), url: z.string().url(), remote: z.boolean().optional(),
+  location: z.string().optional(), created_at: z.string().optional(), tags: z.array(z.string()).optional(),
+}).passthrough()) });
+
 const ashbySchema = z.object({ jobs: z.array(z.object({
   id: z.string(), title: z.string(), location: z.string().optional(),
   department: z.string().optional(), team: z.string().optional(),
@@ -78,5 +89,29 @@ export async function discoverAshby(boardName: string): Promise<DiscoveredJob[]>
     location: job.location ?? (job.isRemote ? "Remote" : undefined),
     description: job.descriptionPlain ?? job.descriptionHtml ?? "",
     url: job.jobUrl, postedAt: job.publishedAt ? new Date(job.publishedAt) : undefined,
+  }));
+}
+
+
+/** Reads the public Remote OK job feed; no user-supplied URL is fetched. */
+export async function discoverRemoteOk(): Promise<DiscoveredJob[]> {
+  const rows = remoteOkSchema.parse(await getJson(new URL("https://remoteok.com/api")));
+  return rows.filter((job) => job.position && job.company && job.url).slice(0, 250).map((job, index) => ({
+    externalId: String(job.id ?? job.url ?? index), source: "REMOTEOK" as const,
+    company: job.company!, title: job.position!, location: job.location,
+    description: job.description ?? "", url: job.url!,
+    postedAt: job.date ? new Date(job.date) : undefined,
+  }));
+}
+
+/** Reads the public Arbeitnow job feed; no user-supplied URL is fetched. */
+export async function discoverArbeitnow(): Promise<DiscoveredJob[]> {
+  const result = arbeitnowSchema.parse(await getJson(new URL("https://www.arbeitnow.com/api/job-board-api")));
+  return result.data.slice(0, 250).map((job, index) => ({
+    externalId: job.slug ?? job.url ?? String(index), source: "ARBEITNOW" as const,
+    company: job.company_name ?? "Unknown company", title: job.title,
+    location: job.location ?? (job.remote ? "Remote" : undefined),
+    description: job.description ?? "", url: job.url,
+    postedAt: job.created_at ? new Date(job.created_at) : undefined,
   }));
 }
