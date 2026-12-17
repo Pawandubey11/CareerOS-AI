@@ -1,2 +1,16 @@
-import {NextResponse} from "next/server";
-export function GET(){return NextResponse.json({ok:true,service:"careeros-ai",version:"0.1.0",timestamp:new Date().toISOString()});}
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return NextResponse.json({ ok: true, service: "careeros-ai", database: "reachable" },
+      { status: 200, headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.json({ ok: false, service: "careeros-ai", database: "unavailable" },
+      { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+}
