@@ -34,7 +34,7 @@ These controls reduce risk but do not prove that every authorization path is cor
 - MFA and independent auth/security review remain future controls depending on the threat model.
 
 ### Documents and storage
-- Documents are text drafts only. Binary upload, file signature validation, malware scanning, private object storage, parsing, PDF/DOCX export, and immutable document snapshots are not implemented.
+- Authenticated PDF/DOCX uploads now enforce a 5 MB file cap, content-length precheck, file signature detection, bounded DOCX ZIP entry/uncompressed-size checks, per-user random object keys, and private S3-compatible storage adapter. Owner-authorized original-file download and text-draft PDF/DOCX export routes are implemented. UI controls and API documentation are present. These changes require a fresh green CI run and configured private object storage before use.
 - Do not store real resumes or identity documents in this build.
 
 ### Production operations
