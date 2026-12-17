@@ -127,6 +127,8 @@ model JobPosting {
   description    String
   location       String?
   employmentType String?
+  workMode       String?
+  seniority      String?
   salaryMin      Int?
   salaryMax      Int?
   currency       String     @default("INR")
