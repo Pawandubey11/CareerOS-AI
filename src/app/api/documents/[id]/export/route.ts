@@ -21,7 +21,7 @@ export async function GET(request: Request, context: Context) {
   const text = (document.contentText || "").slice(0, 100000);
   try {
     if (format === "docx") {
-      const paragraphs = text.split(/\\r?\\n/).map(line => new Paragraph({ children: [new TextRun({ text: line })] }));
+      const paragraphs = text.split(/\r?\n/).map(line => new Paragraph({ children: [new TextRun({ text: line })] }));
       const file = await Packer.toBuffer(new Document({ sections: [{ children: paragraphs }] }));
       return new Response(new Uint8Array(file), { headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
