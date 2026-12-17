@@ -37,6 +37,7 @@ export async function POST(request: Request, context: { params: Promise<{ resour
   if(!resource)return NextResponse.json({ok:false,error:"Unknown workspace resource."},{status:404});
   const parsed=schemas[resource].safeParse(body.value);
   if(!parsed.success)return NextResponse.json({ok:false,error:"Invalid workspace item.",issues:parsed.error.issues},{status:400});
-  const item=await delegates[model[resource]].create({data:{...parsed.data,userId:user.id}});
+  const values=parsed.data as Record<string, unknown>;
+  const item=await delegates[model[resource]].create({data:{...values,userId:user.id}});
   return NextResponse.json({ok:true,item},{status:201});
 }
