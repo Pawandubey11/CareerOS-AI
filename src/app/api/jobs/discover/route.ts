@@ -39,8 +39,8 @@ export async function POST(request: Request) {
         const sourceKey = input.provider + ":" + job.externalId;
         const record = await tx.jobPosting.upsert({
           where: { workspaceId_source_sourceKey: { workspaceId: membership.workspaceId, source: "ATS_PROVIDER", sourceKey } },
-          create: { workspaceId: membership.workspaceId, source: "ATS_PROVIDER", sourceKey, canonicalUrl: job.url, company: job.company, title: job.title, description: enriched.descriptionText, location: job.location, employmentType: enriched.employmentType, status: "ACTIVE", postedAt: job.postedAt && !Number.isNaN(job.postedAt.getTime()) ? job.postedAt : null, contentHash },
-          update: { canonicalUrl: job.url, title: job.title, description: enriched.descriptionText, location: job.location, employmentType: enriched.employmentType, postedAt: job.postedAt && !Number.isNaN(job.postedAt.getTime()) ? job.postedAt : null, contentHash, status: "ACTIVE" },
+          create: { workspaceId: membership.workspaceId, source: "ATS_PROVIDER", sourceKey, canonicalUrl: job.url, company: job.company, title: job.title, description: enriched.descriptionText, location: job.location, employmentType: enriched.employmentType, workMode: enriched.isRemote ? "Remote" : null, seniority: enriched.seniority, status: "ACTIVE", postedAt: job.postedAt && !Number.isNaN(job.postedAt.getTime()) ? job.postedAt : null, contentHash },
+          update: { canonicalUrl: job.url, title: job.title, description: enriched.descriptionText, location: job.location, employmentType: enriched.employmentType, workMode: enriched.isRemote ? "Remote" : null, seniority: enriched.seniority, postedAt: job.postedAt && !Number.isNaN(job.postedAt.getTime()) ? job.postedAt : null, contentHash, status: "ACTIVE" },
         });
         await tx.jobRequirement.deleteMany({ where: { jobId: record.id } });
         if (enriched.requirements.length) await tx.jobRequirement.createMany({ data: enriched.requirements.map((item) => ({ ...item, jobId: record.id })) });
