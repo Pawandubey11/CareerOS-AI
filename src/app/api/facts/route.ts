@@ -6,7 +6,7 @@ import { hasValidRequestOrigin, isJsonRequest } from "@/lib/auth/request";
 
 const schema = z.object({
   category: z.string().trim().min(1).max(80),
-  value: z.unknown(),
+  value: z.record(z.string(), z.unknown()),
   sourceType: z.enum(["USER_INPUT", "RESUME", "DOCUMENT", "IMPORT"]).default("USER_INPUT"),
   sourceLabel: z.string().trim().max(200).optional(),
 }).strict();
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     const serialized = JSON.stringify(input.value);
     if (serialized.length > 20000) return NextResponse.json({ ok: false, error: "Fact value is too large." }, { status: 413 });
     const fact = await prisma.candidateFact.create({
-      data: { userId: user.id, category: input.category, value: input.value as object, sourceType: input.sourceType, sourceLabel: input.sourceLabel },
+      data: { userId: user.id, category: input.category, value: input.value, sourceType: input.sourceType, sourceLabel: input.sourceLabel },
     });
     return NextResponse.json({ ok: true, fact }, { status: 201 });
   } catch (error) {
