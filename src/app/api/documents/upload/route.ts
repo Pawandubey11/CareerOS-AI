@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { hasValidRequestOrigin } from "@/lib/auth/request";
 import { isValidDocx } from "@/lib/documents/validate-docx";
 import { putPrivateObject } from "@/lib/storage/private-objects";
+import { scanForMalware } from "@/lib/documents/malware-scan";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,6 +43,8 @@ export async function POST(request: Request) {
   } else {
     return NextResponse.json({ ok: false, error: "Only structurally valid PDF and DOCX files are accepted." }, { status: 415 });
   }
+  try { await scanForMalware(bytes); }
+  catch { return NextResponse.json({ ok: false, error: "Upload rejected because malware scanning is unavailable or did not pass." }, { status: 503 }); }
   const storageKey = `${user.id}/${randomUUID()}`;
   try {
     await putPrivateObject(storageKey, bytes, mimeType);
