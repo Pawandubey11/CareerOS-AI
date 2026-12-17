@@ -18,7 +18,7 @@ An India-first career intelligence workspace that combines the strongest product
 - **Resume intelligence:** weighted ATS diagnostics, advisory job-phrase coverage, hidden-character/placeholder checks, and candidate-evidence claim auditing that flags unsupported metrics.
 - **Application lifecycle:** validated application status transitions.
 - **AI provider adapter:** server-side OpenAI-compatible provider with response validation and HTTPS checks.
-- **Job discovery:** public Greenhouse and Lever board connectors, followed by normalization and deduplication.
+- **Job discovery:** public Greenhouse, Lever and Ashby board connectors, followed by normalization and deduplication.
 - **Pipeline orchestration:** composable discovery → normalize → deduplicate → assess → tailor → verify → export stages.
 - **Interactive tools:** `/match` for role-fit preview and `/tools` for ATS and posting checks.
 - **Local CLI:** ATS analysis, job-posting inspection and match scoring without uploading candidate files.
