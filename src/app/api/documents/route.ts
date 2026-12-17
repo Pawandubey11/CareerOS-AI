@@ -13,6 +13,8 @@ const schema=z.object({
 export async function GET(){
   const user=await getCurrentUser();
   if(!user)return NextResponse.json({ok:false,error:"Authentication required."},{status:401});
+  const body = await readJsonBody(request, 120000);
+  if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   const documents=await prisma.careerDocument.findMany({where:{userId:user.id},select:{id:true,kind:true,title:true,version:true,mimeType:true,createdAt:true,updatedAt:true,contentText:true},orderBy:{updatedAt:"desc"},take:100});
   return NextResponse.json({ok:true,documents});
 }
@@ -20,9 +22,6 @@ export async function GET(){
 export async function POST(request:Request){
   if(!hasValidRequestOrigin(request))return NextResponse.json({ok:false,error:"Invalid request origin."},{status:403});
   if(!isJsonRequest(request))return NextResponse.json({ok:false,error:"JSON request required."},{status:415});
-
-  const body = await readJsonBody(request, 120000);
-  if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   const user=await getCurrentUser();
   if(!user)return NextResponse.json({ok:false,error:"Authentication required."},{status:401});
   try{

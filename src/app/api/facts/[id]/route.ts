@@ -17,11 +17,10 @@ type Context = { params: Promise<{ id: string }> };
 export async function PATCH(request: Request, context: Context) {
   if (!hasValidRequestOrigin(request)) return NextResponse.json({ ok: false, error: "Invalid request origin." }, { status: 403 });
   if (!isJsonRequest(request)) return NextResponse.json({ ok: false, error: "JSON request required." }, { status: 415 });
-
-  const body = await readJsonBody(request, 32768);
-  if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
+  const body = await readJsonBody(request, 32768);
+  if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   try {
     const { id } = await context.params;
     const input = schema.parse(body.value);

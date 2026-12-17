@@ -16,6 +16,8 @@ type Context={params:Promise<{id:string}>};
 export async function GET(_request:Request,context:Context){
   const user=await getCurrentUser();
   if(!user)return NextResponse.json({ok:false,error:"Authentication required."},{status:401});
+  const body = await readJsonBody(request, 16384);
+  if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   const {id}=await context.params;
   const application=await prisma.application.findFirst({where:{id,userId:user.id},select:{id:true}});
   if(!application)return NextResponse.json({ok:false,error:"Application not found."},{status:404});
@@ -26,9 +28,6 @@ export async function GET(_request:Request,context:Context){
 export async function POST(request:Request,context:Context){
   if(!hasValidRequestOrigin(request))return NextResponse.json({ok:false,error:"Invalid request origin."},{status:403});
   if(!isJsonRequest(request))return NextResponse.json({ok:false,error:"JSON request required."},{status:415});
-
-  const body = await readJsonBody(request, 16384);
-  if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   const user=await getCurrentUser();
   if(!user)return NextResponse.json({ok:false,error:"Authentication required."},{status:401});
   try{

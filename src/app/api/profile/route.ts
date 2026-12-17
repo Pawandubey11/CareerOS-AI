@@ -9,6 +9,8 @@ const schema = z.object({ name: z.string().trim().min(1).max(100).nullable() }).
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
+  const body = await readJsonBody(request, 4096);
+  if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   const [profile, facts, memberships] = await Promise.all([
     prisma.user.findUnique({ where: { id: user.id }, select: { id: true, email: true, name: true, createdAt: true } }),
     prisma.candidateFact.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" }, take: 100 }),
@@ -20,9 +22,6 @@ export async function GET() {
 export async function PATCH(request: Request) {
   if (!hasValidRequestOrigin(request)) return NextResponse.json({ ok: false, error: "Invalid request origin." }, { status: 403 });
   if (!isJsonRequest(request)) return NextResponse.json({ ok: false, error: "JSON request required." }, { status: 415 });
-
-  const body = await readJsonBody(request, 4096);
-  if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
   try {
