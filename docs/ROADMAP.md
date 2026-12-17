@@ -225,3 +225,20 @@ Recommended order:
 6. Start secure resume upload/parse only after auth and private storage are ready.
 
 This order reduces the largest risk first: the product currently has useful deterministic engines and preview APIs, but not yet the complete secure multi-user application around them.
+
+
+## 9. Implementation update — 18 December 2026
+
+The authentication foundation has now moved beyond schema-only work:
+- Signup/login/logout/current-user routes and a user-facing login/signup screen exist.
+- Sessions are stored as token digests and delivered in HttpOnly cookies.
+- Signup creates a private workspace and owner membership.
+- Email-keyed database rate limits protect signup/login attempts.
+- `/match` and `/tools` pages and the existing analysis API routes require authentication.
+- Candidate profile GET/PATCH and candidate fact GET/POST/PATCH/DELETE APIs are implemented with per-user predicates.
+- A profile page supports editing a display name, recording career facts, and marking/unmarking facts as user-verified.
+- Dashboard navigation exposes the profile workspace to signed-in users.
+
+This is a meaningful Phase 1/2 increment, not completion of those phases. Remaining P0 work includes per-IP abuse protection designed for the actual proxy topology, password recovery and email verification, robust CSRF protection, tenant-isolation audits for every persistent data route, automated cross-user access tests, and independent security review. Job/application/document persistence workflows, secure file storage, and full resume export remain incomplete.
+
+The profile/facts APIs do not prove the truth of a fact; the verification flag records the candidate's review state. The app must never present user-marked facts as independently authenticated credentials.
