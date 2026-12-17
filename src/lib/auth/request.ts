@@ -1,8 +1,9 @@
 export function hasValidRequestOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
-  if (!origin) return true;
+  if (!origin) return false;
   try {
-    return new URL(origin).origin === new URL(request.url).origin;
+    const expectedOrigin = process.env.APP_ORIGIN || new URL(request.url).origin;
+    return new URL(origin).origin === new URL(expectedOrigin).origin;
   } catch {
     return false;
   }
