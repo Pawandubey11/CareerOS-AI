@@ -265,3 +265,18 @@ This is the first persistent application workflow, not the full lifecycle module
 - Added unit tests for origin validation and trusted-proxy IP extraction.
 
 Remaining identity and production gaps include password reset, email verification, MFA, session rotation/management, expired-session cleanup, deployment-specific proxy configuration and independent security review. Interview reminders/notifications and end-to-end tenant-isolation tests are also still outstanding.
+
+
+## 12. Current implementation status correction — 18 December 2026
+
+This section supersedes any earlier roadmap statements above that describe authentication or persistent CRUD as schema-only/not implemented. Current repository state includes:
+
+- Signup/login/logout/current-user endpoints; scrypt password hashes; random session tokens stored only as SHA-256 digests; HttpOnly session cookies; email-keyed rate limits and optional trusted-proxy IP throttling.
+- Explicit same-origin checks for state-changing routes and configurable public origin.
+- Authenticated profile and candidate-fact APIs/UI with per-user ownership predicates. The `verified` flag records candidate review only; it is not independent credential verification.
+- Authenticated application CRUD with transactional status-event history and optimistic concurrency checks.
+- Interview CRUD APIs scoped through the owning application, plus `/interviews` planner UI.
+- Private text-based document CRUD APIs and `/documents` draft UI. Edits increment a version counter, but historical snapshots, binary upload, private object storage and PDF/DOCX export are not implemented.
+- CI workflow now validates Prisma, applies migrations to a disposable PostgreSQL service, typechecks, tests, lints and builds. A previous run reached successful typecheck and migration deployment but failed the test suite because Vitest did not resolve the `@/` alias. `vitest.config.ts` was updated; the follow-up run must verify the fix on the latest commit.
+
+Still not complete: password reset/email verification/MFA; session management and expiry cleanup; comprehensive cross-user integration tests; workspace role authorization for shared job records; job persistence and user-facing connector manager; resume file import/export and private object storage; full document history; reminders; learning plans; production deployment and independent security review. This repository is an active development build, not a production-ready service.
