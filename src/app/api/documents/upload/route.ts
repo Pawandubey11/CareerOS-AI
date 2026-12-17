@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
   const declared = request.headers.get("content-length");
-  if (declared && /^\\d+$/.test(declared) && Number(declared) > MAX_FILE_BYTES + 64 * 1024) {
+  if (declared && /^\d+$/.test(declared) && Number(declared) > MAX_FILE_BYTES + 64 * 1024) {
     return NextResponse.json({ ok: false, error: "Upload exceeds the 5 MB limit." }, { status: 413 });
   }
   let form: FormData;
