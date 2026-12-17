@@ -85,3 +85,12 @@ Updates application details and/or status. Status changes must follow the explic
 
 ### `DELETE /api/applications/:id`
 Deletes only an application owned by the current user. Related events/interviews are removed by database cascade.
+
+
+## Interview APIs
+
+### `GET/POST /api/applications/:id/interviews`
+Lists interviews for an application owned by the signed-in user, or creates an interview with type, optional schedule, location and preparation notes. Creation requires same-origin JSON and a valid session.
+
+### `PATCH/DELETE /api/applications/:id/interviews/:interviewId`
+Updates or deletes only an interview belonging to the specified application and an application owned by the signed-in user. Supports interview type, scheduled date/time, location and notes.
