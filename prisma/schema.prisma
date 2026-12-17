@@ -289,3 +289,13 @@ model AuthSession {
   @@index([userId, expiresAt])
   @@index([expiresAt])
 }
+
+
+model AuthRateLimit {
+  key         String   @id
+  count       Int      @default(0)
+  windowStart DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([windowStart])
+}
