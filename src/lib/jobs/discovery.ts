@@ -71,7 +71,7 @@ export async function discoverLever(site: string): Promise<DiscoveredJob[]> {
 /** Fetches public jobs from Ashby's official posting API; accepts a board slug, never an arbitrary URL. */
 export async function discoverAshby(boardName: string): Promise<DiscoveredJob[]> {
   const token = slug.parse(boardName);
-  const url = new URL(\`https://api.ashbyhq.com/posting-api/job-board/\${token}\`);
+  const url = new URL(`https://api.ashbyhq.com/posting-api/job-board/\${token}`);
   const result = ashbySchema.parse(await getJson(url));
   return result.jobs.map((job) => ({
     externalId: job.id, source: "ASHBY", company: token, title: job.title,
