@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth/password";
 import { createUserSession } from "@/lib/auth/session";
 import { authRateKey, consumeAuthAttempt, trustedClientIp } from "@/lib/auth/rate-limit";
-import { hasValidRequestOrigin, isJsonRequest } from "@/lib/auth/request";
+import { hasValidRequestOrigin, isJsonRequest, readJsonBody } from "@/lib/auth/request";
 
 const schema = z.object({
   email: z.string().trim().email().max(254),
@@ -15,8 +15,11 @@ const schema = z.object({
 export async function POST(request: Request) {
   if (!hasValidRequestOrigin(request)) return NextResponse.json({ ok: false, error: "Invalid request origin." }, { status: 403 });
   if (!isJsonRequest(request)) return NextResponse.json({ ok: false, error: "JSON request required." }, { status: 415 });
+
+  const body = await readJsonBody(request, 8192);
+  if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   try {
-    const input = schema.parse(await request.json());
+    const input = schema.parse(body.value);
     const email = input.email.toLowerCase();
     const allowed = await consumeAuthAttempt(authRateKey("signup", email), 5, 60 * 60);
     if (!allowed) return NextResponse.json({ ok: false, error: "Too many attempts. Try again later." }, { status: 429 });

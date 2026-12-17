@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth/session";
-import { hasValidRequestOrigin, isJsonRequest } from "@/lib/auth/request";
+import { hasValidRequestOrigin, isJsonRequest, readJsonBody } from "@/lib/auth/request";
 
 const schema=z.object({
   type:z.enum(["RECRUITER","TECHNICAL","BEHAVIORAL","CASE","OTHER"]).default("OTHER"),
@@ -26,12 +26,14 @@ export async function GET(_request:Request,context:Context){
 export async function POST(request:Request,context:Context){
   if(!hasValidRequestOrigin(request))return NextResponse.json({ok:false,error:"Invalid request origin."},{status:403});
   if(!isJsonRequest(request))return NextResponse.json({ok:false,error:"JSON request required."},{status:415});
+
+  const body = await readJsonBody(request, 16384);
+  if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   const user=await getCurrentUser();
   if(!user)return NextResponse.json({ok:false,error:"Authentication required."},{status:401});
-  if(Number(request.headers.get("content-length")??0)>16384)return NextResponse.json({ok:false,error:"Request too large."},{status:413});
   try{
     const {id}=await context.params;
-    const input=schema.parse(await request.json());
+    const input=schema.parse(body.value);
     const application=await prisma.application.findFirst({where:{id,userId:user.id},select:{id:true}});
     if(!application)return NextResponse.json({ok:false,error:"Application not found."},{status:404});
     const interview=await prisma.interview.create({data:{applicationId:id,type:input.type,scheduledAt:input.scheduledAt,location:input.location,notes:input.notes}});

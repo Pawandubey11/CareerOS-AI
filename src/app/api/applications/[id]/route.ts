@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth/session";
-import { hasValidRequestOrigin, isJsonRequest } from "@/lib/auth/request";
+import { hasValidRequestOrigin, isJsonRequest, readJsonBody } from "@/lib/auth/request";
 import { canTransition, type ApplicationStage } from "@/lib/applications/status";
 
 const schema=z.object({
@@ -21,12 +21,14 @@ type Context={params:Promise<{id:string}>};
 export async function PATCH(request:Request,context:Context) {
   if(!hasValidRequestOrigin(request))return NextResponse.json({ok:false,error:"Invalid request origin."},{status:403});
   if(!isJsonRequest(request))return NextResponse.json({ok:false,error:"JSON request required."},{status:415});
+
+  const body = await readJsonBody(request, 16384);
+  if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   const user=await getCurrentUser();
   if(!user)return NextResponse.json({ok:false,error:"Authentication required."},{status:401});
-  if(Number(request.headers.get("content-length")??0)>16384)return NextResponse.json({ok:false,error:"Request too large."},{status:413});
   try {
     const {id}=await context.params;
-    const input=schema.parse(await request.json());
+    const input=schema.parse(body.value);
     const result=await prisma.$transaction(async tx=>{
       const current=await tx.application.findFirst({where:{id,userId:user.id}});
       if(!current)return null;
