@@ -6,7 +6,7 @@ import { hasValidRequestOrigin, isJsonRequest } from "@/lib/auth/request";
 
 const schema = z.object({
   category: z.string().trim().min(1).max(80).optional(),
-  value: z.unknown().optional(),
+  value: z.record(z.string(), z.unknown()).optional(),
   sourceLabel: z.string().trim().max(200).nullable().optional(),
   verified: z.boolean().optional(),
 }).strict().refine((data) => Object.keys(data).length > 0, "At least one field is required.");
@@ -28,7 +28,7 @@ export async function PATCH(request: Request, context: Context) {
       where: { id: existing.id },
       data: {
         ...(input.category !== undefined ? { category: input.category } : {}),
-        ...(input.value !== undefined ? { value: input.value as object } : {}),
+        ...(input.value !== undefined ? { value: input.value } : {}),
         ...(input.sourceLabel !== undefined ? { sourceLabel: input.sourceLabel } : {}),
         ...(input.verified !== undefined ? { verified: input.verified, verifiedAt: input.verified ? new Date() : null } : {}),
       },
