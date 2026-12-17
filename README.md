@@ -18,9 +18,10 @@ An India-first career intelligence workspace that combines the strongest product
 - **Resume intelligence:** weighted ATS diagnostics, advisory job-phrase coverage, hidden-character/placeholder checks, and candidate-evidence claim auditing that flags unsupported metrics.
 - **Application lifecycle:** validated status transitions, user-scoped persistent application CRUD, transactional status history, and an application tracker UI.
 - **AI provider adapter:** server-side OpenAI-compatible provider with response validation and HTTPS checks.
-- **Job discovery:** public Greenhouse, Lever and Ashby board connectors, followed by normalization and deduplication.
+- **Job discovery and enrichment:** authenticated Greenhouse, Lever and Ashby board discovery, workspace persistence, idempotent source-key upserts, HTML cleanup, and advisory skill/experience/education extraction. Use `/jobs` to add a public board and search saved roles.
+- **Application preparation:** creates a review-first planning record from a discovered role and opens the employer posting for manual completion. CareerOS does not auto-submit external forms.
 - **Pipeline orchestration:** composable discovery → normalize → deduplicate → assess → tailor → verify → export stages.
-- **Interactive tools:** `/match` for role-fit preview, `/tools` for ATS and posting checks, `/profile` for candidate facts, `/applications` for application tracking, `/interviews` for interview planning, and `/documents` for private text-based resume drafts.
+- **Interactive tools:** `/match` for role-fit preview, `/tools` for ATS and posting checks, `/profile` for candidate facts, `/jobs` for job discovery, `/applications` for application tracking, `/interviews` for interview planning, and `/documents` for private resume drafts and exports.
 - **Authentication foundation:** signup/login/logout, hashed sessions in HttpOnly cookies, email-keyed rate limits, optional trusted-proxy IP throttling, strict same-origin mutation checks, and protected analysis/profile/application/interview APIs.
 - **Local CLI:** ATS analysis, job-posting inspection and match scoring without uploading candidate files.
 
@@ -74,7 +75,7 @@ These preview endpoints are stateless and do not save personal information. The 
 
 ## Important limitations
 
-This is an active foundation build, not production-ready software. Authentication and basic profile/fact/application CRUD now exist, but password recovery, email verification, robust CSRF, full tenant-isolation audit, interview reminders/notifications, job-source connector management UI, secure resume file storage and PDF/DOCX import/export, queue workers, broader end-to-end tests, and production deployment configuration remain unfinished. CI validates and applies the committed migrations against a disposable PostgreSQL database; production migrations still require a reviewed backup and deployment plan.
+This is an active foundation build, not production-ready software. Authentication and basic profile/fact/application CRUD now exist, but password recovery, email verification, full tenant-isolation audit, interview reminders/notifications, browser-assisted application review, startup intelligence, Gmail/Calendar/MCP integrations, resume template/preview builder, backup/restore workflows, queue workers, broader end-to-end tests, and production deployment configuration remain unfinished. Resume uploads and text-draft PDF/DOCX exports are implemented but require private object storage and ClamAV configuration. CI validates and applies the committed migrations against a disposable PostgreSQL database; production migrations still require a reviewed backup and deployment plan.
 
 Do not deploy with real candidate data until remaining authorization checks, account recovery, CSRF/rate-limit controls, secure document storage, database operations, and an independent security review are complete. AI output must be validated and grounded in candidate facts. Job descriptions are untrusted input. External applications must remain user-approved.
 
