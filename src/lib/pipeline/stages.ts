@@ -1,0 +1,4 @@
+export type PipelineStage="DISCOVER"|"NORMALIZE"|"DEDUPLICATE"|"ASSESS"|"TAILOR"|"VERIFY"|"EXPORT";
+export const PIPELINE_STAGES:PipelineStage[]=["DISCOVER","NORMALIZE","DEDUPLICATE","ASSESS","TAILOR","VERIFY","EXPORT"];
+export type PipelineResult<T>={stage:PipelineStage;ok:boolean;value?:T;warnings:string[]};
+export async function runPipeline<T>(input:T,handlers:Partial<Record<PipelineStage,(value:T)=>Promise<T>|T>>){let current=input;const results:PipelineResult<T>[]=[];for(const stage of PIPELINE_STAGES){const handler=handlers[stage];if(!handler)continue;try{current=await handler(current);results.push({stage,ok:true,value:current,warnings:[]});}catch(error){results.push({stage,ok:false,warnings:[error instanceof Error?error.message:"Stage failed"]});break;}}return {value:current,results,completed:results.every(r=>r.ok)};}
