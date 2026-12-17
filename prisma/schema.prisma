@@ -1,0 +1,220 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WorkspaceRole { OWNER ADMIN MEMBER }
+enum FactSourceType { USER_INPUT RESUME DOCUMENT IMPORT }
+enum JobSource { MANUAL COMPANY_SITE ATS_PROVIDER REFERRAL }
+enum JobStatus { ACTIVE EXPIRED CLOSED UNKNOWN }
+enum ApplicationStatus { SAVED PLANNING APPLIED ASSESSMENT INTERVIEW OFFER REJECTED WITHDRAWN }
+enum DocumentKind { RESUME COVER_LETTER PORTFOLIO OTHER }
+enum InterviewType { RECRUITER TECHNICAL BEHAVIORAL CASE OTHER }
+enum AuditAction { CREATE UPDATE DELETE EXPORT LOGIN }
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  memberships  WorkspaceMember[]
+  facts        CandidateFact[]
+  applications Application[]
+  documents    CareerDocument[]
+  matches      MatchAssessment[]
+  aiUsage      AiUsage[]
+  auditEvents  AuditEvent[]
+}
+
+model Workspace {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  members   WorkspaceMember[]
+  jobs      JobPosting[]
+}
+
+model WorkspaceMember {
+  id          String        @id @default(cuid())
+  userId      String
+  workspaceId String
+  role        WorkspaceRole @default(MEMBER)
+  createdAt   DateTime      @default(now())
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  @@unique([userId, workspaceId])
+  @@index([workspaceId, role])
+}
+
+model CandidateFact {
+  id          String         @id @default(cuid())
+  userId      String
+  category    String
+  value       Json
+  sourceType  FactSourceType @default(USER_INPUT)
+  sourceLabel String?
+  verified    Boolean        @default(false)
+  verifiedAt  DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, category])
+}
+
+model JobPosting {
+  id             String     @id @default(cuid())
+  workspaceId    String
+  source         JobSource  @default(MANUAL)
+  sourceKey      String?
+  canonicalUrl   String?
+  company        String
+  title          String
+  description    String
+  location       String?
+  employmentType String?
+  salaryMin      Int?
+  salaryMax      Int?
+  currency       String     @default("INR")
+  status         JobStatus  @default(UNKNOWN)
+  postedAt       DateTime?
+  expiresAt      DateTime?
+  contentHash    String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  workspace      Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  requirements   JobRequirement[]
+  applications   Application[]
+  matches        MatchAssessment[]
+  @@unique([workspaceId, source, sourceKey])
+  @@index([workspaceId, status, updatedAt])
+  @@index([company, title])
+}
+
+model JobRequirement {
+  id         String     @id @default(cuid())
+  jobId      String
+  label      String
+  category   String
+  required   Boolean    @default(false)
+  importance Int        @default(3)
+  job        JobPosting @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  @@index([jobId, required])
+}
+
+model MatchAssessment {
+  id          String   @id @default(cuid())
+  userId      String
+  jobId       String
+  score       Int
+  explanation Json
+  assessedAt  DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job         JobPosting @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  @@unique([userId, jobId])
+  @@index([userId, score])
+}
+
+model CareerDocument {
+  id          String       @id @default(cuid())
+  userId      String
+  kind        DocumentKind
+  title       String
+  storageKey  String?
+  mimeType    String?
+  version     Int          @default(1)
+  contentText String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, kind, updatedAt])
+}
+
+model Application {
+  id           String            @id @default(cuid())
+  userId       String
+  jobId        String?
+  company      String
+  roleTitle    String
+  jobUrl       String?
+  status       ApplicationStatus @default(SAVED)
+  appliedAt    DateTime?
+  nextAction   String?
+  nextActionAt DateTime?
+  notes        String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job          JobPosting?       @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  events       ApplicationEvent[]
+  interviews   Interview[]
+  @@index([userId, status, updatedAt])
+}
+
+model ApplicationEvent {
+  id            String            @id @default(cuid())
+  applicationId String
+  fromStatus    ApplicationStatus?
+  toStatus      ApplicationStatus
+  note          String?
+  occurredAt    DateTime          @default(now())
+  application   Application       @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  @@index([applicationId, occurredAt])
+}
+
+model Interview {
+  id            String        @id @default(cuid())
+  applicationId String
+  type          InterviewType @default(OTHER)
+  scheduledAt   DateTime?
+  location      String?
+  notes         String?
+  createdAt     DateTime      @default(now())
+  application   Application   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  @@index([applicationId, scheduledAt])
+}
+
+model AiUsage {
+  id           String   @id @default(cuid())
+  userId       String
+  provider     String
+  model        String?
+  task         String
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  estimatedCost Decimal? @db.Decimal(12, 6)
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+}
+
+model BackgroundTask {
+  id             String   @id @default(cuid())
+  taskType       String
+  idempotencyKey String   @unique
+  payload        Json
+  status         String   @default("PENDING")
+  attempts       Int      @default(0)
+  runAt          DateTime @default(now())
+  completedAt    DateTime?
+  createdAt      DateTime @default(now())
+  @@index([status, runAt])
+}
+
+model AuditEvent {
+  id         String      @id @default(cuid())
+  userId     String?
+  action     AuditAction
+  entityType String
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime    @default(now())
+  user       User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  @@index([userId, createdAt])
+}
