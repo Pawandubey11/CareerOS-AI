@@ -42,7 +42,6 @@ export function HomeResumeUpload({ signedIn }: { signedIn: boolean }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(fields),
       });
-      const importResult = await imported.json();
       const importNote = imported.ok
         ? " Recognizable profile fields were imported for review."
         : " Some fields could not be recognized automatically; you can still review and edit the extracted resume.";
