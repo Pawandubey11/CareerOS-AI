@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { hasValidRequestOrigin } from "@/lib/auth/request";
-import { decryptOAuthToken, getGoogleAccessToken } from "@/lib/integrations/google";
+import { getGoogleAccessToken } from "@/lib/integrations/google";
 import { prisma } from "@/lib/prisma";
 
 export async function DELETE(request: Request) {
