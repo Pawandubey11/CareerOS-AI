@@ -7,6 +7,7 @@ import { hasValidRequestOrigin } from "@/lib/auth/request";
 import { isValidDocx } from "@/lib/documents/validate-docx";
 import { putPrivateObject } from "@/lib/storage/private-objects";
 import { scanForMalware } from "@/lib/documents/malware-scan";
+import { extractResumeText } from "@/lib/resume/extract-text";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,14 +46,17 @@ export async function POST(request: Request) {
   }
   try { await scanForMalware(bytes); }
   catch { return NextResponse.json({ ok: false, error: "Upload rejected because malware scanning is unavailable or did not pass." }, { status: 503 }); }
+  let extractedText: string;
+  try { extractedText = await extractResumeText(bytes, mimeType); }
+  catch (error) { return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : "Unable to extract resume text." }, { status: 422 }); }
   const storageKey = `${user.id}/${randomUUID()}`;
   try {
     await putPrivateObject(storageKey, bytes, mimeType);
     const document = await prisma.careerDocument.create({
-      data: { userId: user.id, kind: "RESUME", title, storageKey, mimeType },
+      data: { userId: user.id, kind: "RESUME", title, storageKey, mimeType, contentText: extractedText },
       select: { id: true, kind: true, title: true, mimeType: true, version: true, createdAt: true, updatedAt: true },
     });
-    return NextResponse.json({ ok: true, document }, { status: 201 });
+    return NextResponse.json({ ok: true, document, extractedText, extractedCharacters: extractedText.length }, { status: 201 });
   } catch {
     try {
       const { deletePrivateObject } = await import("@/lib/storage/private-objects");
