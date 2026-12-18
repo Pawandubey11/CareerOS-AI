@@ -16,7 +16,7 @@ export default function ResumeBuilderPage() {
   const [documentId, setDocumentId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [theme, setTheme] = useState<"modern" | "classic" | "compact">("modern");
+  const [theme, setTheme] = useState<"modern" | "classic" | "compact" | "executive" | "minimal" | "creative">("modern");
   const text = useMemo(() => [
     fields.fullName, [fields.email, fields.phone, fields.location].filter(Boolean).join(" | "), fields.links,
     "PROFESSIONAL SUMMARY", fields.summary, "SKILLS", fields.skills,
@@ -50,11 +50,11 @@ export default function ResumeBuilderPage() {
         <button onClick={() => void save()} disabled={busy || !fields.fullName.trim()} className="mt-5 rounded-xl bg-violet-500 px-5 py-3 text-sm font-semibold disabled:opacity-50">{busy ? "Saving…" : documentId ? "Update resume draft" : "Save resume draft"}</button>
       </section>
       <section className="min-w-0">
-        <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Live preview</h2><label className="text-xs text-slate-400">Theme<select value={theme} onChange={e=>setTheme(e.target.value as typeof theme)} className="ml-2 rounded-lg border border-white/15 bg-slate-950 px-3 py-2"><option value="modern">Modern</option><option value="classic">Classic</option><option value="compact">Compact</option></select></label></div>
-        <article className={"mt-4 min-h-[700px] whitespace-pre-wrap break-words rounded-xl bg-white text-sm text-slate-900 shadow-xl "+(theme==="compact"?"p-6 text-xs leading-5":theme==="classic"?"p-10 font-serif leading-7":"p-8 leading-7 sm:p-10")}>
+        <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Live preview</h2><label className="text-xs text-slate-400">Theme<select value={theme} onChange={e=>setTheme(e.target.value as typeof theme)} className="ml-2 rounded-lg border border-white/15 bg-slate-950 px-3 py-2"><option value="modern">Modern</option><option value="classic">Classic</option><option value="compact">Compact</option><option value="executive">Executive</option><option value="minimal">Minimal</option><option value="creative">Creative</option></select></label></div>
+        <article className={"mt-4 min-h-[700px] whitespace-pre-wrap break-words rounded-xl bg-white text-sm text-slate-900 shadow-xl "+(theme==="compact"?"p-6 text-xs leading-5":theme==="classic"||theme==="executive"?"p-10 font-serif leading-7":theme==="minimal"?"p-10 leading-7":"p-8 leading-7 sm:p-10")}>
           {fields.fullName && <h3 className={"mb-1 font-bold "+(theme==="compact"?"text-xl":theme==="classic"?"text-3xl":"text-2xl text-violet-800")}>{fields.fullName}</h3>}
           {[fields.email,fields.phone,fields.location,fields.links].filter(Boolean).join(" · ") && <p className="mb-5 text-xs text-slate-600">{[fields.email,fields.phone,fields.location,fields.links].filter(Boolean).join(" · ")}</p>}
-          {sections.map((section) => fields[section.key].trim() ? <section key={section.key} className="mb-5"><h4 className={"mb-2 border-b pb-1 text-xs font-bold uppercase tracking-wider "+(theme==="modern"?"border-violet-300 text-violet-800":theme==="compact"?"border-teal-700 text-teal-800":"border-slate-500 text-slate-900")}>{section.label}</h4><p>{fields[section.key]}</p></section> : null)}
+          {sections.map((section) => fields[section.key].trim() ? <section key={section.key} className="mb-5"><h4 className={"mb-2 border-b pb-1 text-xs font-bold uppercase tracking-wider "+(theme==="modern"?"border-violet-300 text-violet-800":theme==="compact"?"border-teal-700 text-teal-800":theme==="executive"?"border-blue-900 text-blue-950":theme==="creative"?"border-orange-500 text-orange-800":theme==="minimal"?"border-slate-200 text-slate-600":"border-slate-500 text-slate-900")}>{section.label}</h4><p>{fields[section.key]}</p></section> : null)}
           {!text.trim() && <p className="text-slate-400">Start entering information to see your resume preview.</p>}
         </article>
         <div className="mt-4 flex flex-wrap gap-3">
