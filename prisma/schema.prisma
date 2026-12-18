@@ -137,6 +137,9 @@ model JobPosting {
   company        String
   title          String
   description    String
+  responsibilities Json?
+  qualifications Json?
+  benefits       Json?
   location       String?
   employmentType String?
   workMode       String?
