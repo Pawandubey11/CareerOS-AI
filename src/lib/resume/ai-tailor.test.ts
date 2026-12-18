@@ -6,7 +6,7 @@ describe("AI resume tailoring evidence guard", () => {
 
   it("accepts a draft when every claim cites a supplied verified fact", async () => {
     const provider = { generate: vi.fn().mockResolvedValue(JSON.stringify({
-      summary: "Frontend developer with React and TypeScript experience.",
+      summary: { text: "Frontend developer with React and TypeScript experience.", factIds: ["fact-1"] },
       bullets: [{ text: "Built interfaces with React and TypeScript.", factIds: ["fact-1"] }],
       skills: [{ name: "React", factIds: ["fact-1"] }],
     })) };
@@ -16,7 +16,7 @@ describe("AI resume tailoring evidence guard", () => {
 
   it("rejects hallucinated or unknown fact references", async () => {
     const provider = { generate: vi.fn().mockResolvedValue(JSON.stringify({
-      summary: "Experienced developer.",
+      summary: { text: "Experienced developer.", factIds: ["made-up"] },
       bullets: [{ text: "Led a team of 10.", factIds: ["made-up"] }],
       skills: [],
     })) };
