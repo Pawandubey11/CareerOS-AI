@@ -8,7 +8,8 @@ export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
   const clientId = process.env.GOOGLE_CLIENT_ID;
-  const redirectUri = process.env.GOOGLE_REDIRECT_URI || new URL("/api/integrations/google/callback", request.url).toString();
+  const appOrigin = process.env.APP_ORIGIN || process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+  const redirectUri = process.env.GOOGLE_REDIRECT_URI || new URL("/api/integrations/google/callback", appOrigin).toString();
   if (!clientId || !process.env.GOOGLE_CLIENT_SECRET) {
     return NextResponse.json({ ok: false, error: "Configure GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET first." }, { status: 503 });
   }
