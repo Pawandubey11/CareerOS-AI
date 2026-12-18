@@ -17,7 +17,8 @@
     "browser:assist": "tsx scripts/browser-assist.ts",
     "db:backup": "bash scripts/db-backup.sh",
     "db:restore": "bash scripts/db-restore.sh",
-    "browser:assist:fill": "tsx scripts/browser-assist-fill.ts"
+    "browser:assist:fill": "tsx scripts/browser-assist-fill.ts",
+    "browser:assist:submit": "tsx scripts/browser-assist-submit.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
