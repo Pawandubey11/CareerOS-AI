@@ -169,11 +169,11 @@ export default function ResumeBuilderPage() {
     try {
       const response = await fetch(documentId ? "/api/documents/" + documentId : "/api/documents", {
         method: documentId ? "PATCH" : "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: "RESUME", title: uploadName || "Resume builder draft", contentText: text }),
+        body: JSON.stringify({ kind: "RESUME", title: uploadName || "Base resume", contentText: text }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to save resume.");
-      setDocumentId(data.document.id); setMessage("Resume draft saved. Review every detail before exporting or sharing.");
+      setDocumentId(data.document.id); if (!baseDocumentId) setBaseDocumentId(data.document.id); setMessage("Resume saved. Review every detail before exporting or sharing.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Unable to save resume."); }
     finally { setBusy(false); }
   }
