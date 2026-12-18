@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser } from "@/lib/auth/session";\nimport { prisma } from "@/lib/prisma";\nimport { createAiProvider } from "@/lib/ai/provider";\nimport { generateAiResumeDraft } from "@/lib/resume/ai-tailor";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { buildTailoringPlan, resumeReviewReadiness } from "@/lib/resume/tailor";
@@ -37,11 +37,38 @@ export async function POST(request: Request) {
   try {
     const input = schema.parse(body.value);
     const plan = buildTailoringPlan(input);
+    let aiDraft = null;
+    if (input.aiConsent) {
+      const provider = createAiProvider();
+      if (!provider) return NextResponse.json({ ok: false, error: "Configure an AI provider before requesting AI tailoring." }, { status: 503 });
+      const storedFacts = await prisma.candidateFact.findMany({
+        where: { userId: user.id, verified: true },
+        orderBy: { updatedAt: "desc" },
+        take: 200,
+        select: { id: true, category: true, value: true, verified: true, sourceLabel: true },
+      });
+      aiDraft = await generateAiResumeDraft({
+        provider,
+        targetRole: input.targetRole,
+        jobDescription: input.jobDescription,
+        facts: storedFacts.map((fact) => ({
+          id: fact.id,
+          category: fact.category,
+          value: typeof fact.value === "string" ? fact.value : JSON.stringify(fact.value),
+          verified: fact.verified,
+          sourceLabel: fact.sourceLabel ?? undefined,
+        })),
+      });
+    }
     return NextResponse.json({
       ok: true,
       plan,
+      aiDraft,
+      aiGenerated: Boolean(aiDraft),
       readiness: input.review ? resumeReviewReadiness(input.review) : null,
-      note: "This is a local evidence-prioritization draft. Review all content; no document is submitted or exported.",
+      note: input.aiConsent
+        ? "AI received verified candidate facts and the selected job description. Check every cited claim before using it; no application is submitted."
+        : "Local evidence-prioritization only. Enable AI consent explicitly to send verified facts and the job description to your configured AI provider.",
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
