@@ -8,7 +8,7 @@ import { discoverArbeitnow, discoverAshby, discoverGreenhouse, discoverLever, di
 import { enrichJobDescription } from "@/lib/jobs/enrich";
 
 export const runtime = "nodejs";
-const schema = z.object({ provider: z.enum(["GREENHOUSE", "LEVER", "ASHBY", "REMOTEOK", "ARBEITNOW"]), board: z.string().trim().min(1).max(100).regex(/^[a-zA-Z0-9_-]+$/) }).strict();
+const schema = z.object({ provider: z.enum(["GREENHOUSE", "LEVER", "ASHBY", "REMOTEOK", "ARBEITNOW"]), board: z.string().trim().min(1).max(100).regex(/^[a-zA-Z0-9_-]+$/).optional() }).strict().superRefine((value,ctx)=>{ if (["GREENHOUSE","LEVER","ASHBY"].includes(value.provider) && !value.board) ctx.addIssue({code:"custom",path:["board"],message:"A board slug is required for this source."}); });
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     const input = schema.parse(body.value);
     const membership = await prisma.workspaceMember.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "asc" }, select: { workspaceId: true } });
     if (!membership) return NextResponse.json({ ok: false, error: "Create a workspace before discovering jobs." }, { status: 409 });
-    const discovered = input.provider === "GREENHOUSE" ? await discoverGreenhouse(input.board) : input.provider === "LEVER" ? await discoverLever(input.board) : input.provider === "ASHBY" ? await discoverAshby(input.board) : input.provider === "REMOTEOK" ? await discoverRemoteOk() : await discoverArbeitnow();
+    const discovered = input.provider === "GREENHOUSE" ? await discoverGreenhouse(input.board ?? "") : input.provider === "LEVER" ? await discoverLever(input.board ?? "") : input.provider === "ASHBY" ? await discoverAshby(input.board ?? "") : input.provider === "REMOTEOK" ? await discoverRemoteOk() : await discoverArbeitnow();
     const saved = await prisma.$transaction(async (tx) => {
       let count = 0;
       for (const job of discovered.slice(0, 250)) {
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
       }
       return count;
     });
-    return NextResponse.json({ ok: true, discovered: discovered.length, saved, provider: input.provider, board: input.board });
+    return NextResponse.json({ ok: true, discovered: discovered.length, saved, provider: input.provider, board: input.board ?? null });
   } catch (error) {
     if (error instanceof z.ZodError) return NextResponse.json({ ok: false, error: "Invalid discovery request.", issues: error.issues }, { status: 400 });
     return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : "Job discovery failed." }, { status: 502 });
