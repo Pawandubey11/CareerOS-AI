@@ -51,8 +51,8 @@ Status definitions:
 - Setup docs, integration analysis, third-party notices, CLI docs and API reference.
 
 ### Foundation only — not yet a complete user-facing workflow
-- Authentication fields and workspace membership data model exist, but secure sign-up/sign-in/session handling and authorization enforcement are not complete.
-- Candidate facts, job, application, document, interview and career-workspace CRUD flows now have authenticated pages and persistence. Remaining work is broader cross-user integration testing and a full product-level E2E pass.
+- Secure sign-up/sign-in, scrypt password hashing, database-backed sessions, email verification/password-reset endpoints and session listing/revocation exist. MFA, independent security review, complete route-by-route authorization verification and authenticated cross-user E2E tests remain outstanding.
+- Candidate facts, job, application, document, interview and career-workspace CRUD flows have authenticated pages and persistence. Remaining work is broader cross-user integration testing and a full product-level E2E pass.
 - AI adapter exists, but provider management, secure credential vault, usage controls and production-safe generation workflows need work.
 - Job discovery connectors exist, but scheduled ingestion, refresh, source-health tracking and a user-facing connector manager are incomplete.
 - Application reconciliation is currently a pure preview/domain operation; a database transaction service and authenticated API integration are still required.
