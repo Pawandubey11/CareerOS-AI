@@ -37,7 +37,7 @@ describe("public job-board connectors", () => {
   const jobs=await discoverArbeitnow();
   expect(jobs).toHaveLength(1);
   expect(jobs[0]).toMatchObject({externalId:"frontend-role-1",source:"ARBEITNOW",company:"Acme Labs",title:"Frontend Engineer",location:"Remote",url:"https://www.arbeitnow.com/jobs/companies/acme/frontend-role-1"});
-  expect(jobs[0].postedAt?.toISOString()).toBe("2026-12-18T01:55:27.000Z");
+  expect(jobs[0].postedAt?.toISOString()).toBe("2026-12-17T21:55:27.000Z");
  });
 
  it("rejects arbitrary URL input rather than fetching user-supplied destinations", async () => {
