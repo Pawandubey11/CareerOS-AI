@@ -28,7 +28,7 @@ const remoteOkSchema = z.array(z.object({
 const arbeitnowSchema = z.object({ data: z.array(z.object({
   slug: z.string().optional(), title: z.string(), company_name: z.string().optional(),
   description: z.string().optional(), url: z.string().url(), remote: z.boolean().optional(),
-  location: z.string().optional(), created_at: z.string().optional(), tags: z.array(z.string()).optional(),
+  location: z.string().optional(), created_at: z.union([z.string(), z.number()]).optional(), tags: z.array(z.string()).optional(),
 }).passthrough()) });
 
 const ashbySchema = z.object({ jobs: z.array(z.object({
@@ -114,6 +114,6 @@ export async function discoverArbeitnow(): Promise<DiscoveredJob[]> {
     company: job.company_name ?? "Unknown company", title: job.title,
     location: job.location ?? (job.remote ? "Remote" : undefined),
     description: job.description ?? "", url: job.url,
-    postedAt: job.created_at ? new Date(job.created_at) : undefined,
+    postedAt: job.created_at === undefined ? undefined : new Date(typeof job.created_at === "number" ? job.created_at * 1000 : job.created_at),
   }));
 }
