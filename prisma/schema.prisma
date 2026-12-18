@@ -53,6 +53,11 @@ enum InterviewType {
   CASE
   OTHER
 }
+enum AuthTokenKind {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
 enum AuditAction {
   CREATE
   UPDATE
@@ -80,6 +85,8 @@ model User {
   tasks        CareerTask[]
   notes        CareerNote[]
   stories      InterviewStory[]
+  authTokens   AuthToken[]
+  emailVerifiedAt DateTime?
 }
 
 model Workspace {
