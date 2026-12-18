@@ -3,7 +3,7 @@ import type { AiProvider } from "@/lib/ai/provider";
 import type { ResumeFact } from "./generate";
 
 const aiDraftSchema = z.object({
-  summary: z.string().max(2500),
+  summary: z.object({ text: z.string().max(2500), factIds: z.array(z.string().min(1)).min(1).max(20) }).strict(),
   bullets: z.array(z.object({
     text: z.string().trim().min(1).max(700),
     factIds: z.array(z.string().min(1)).min(1).max(20),
@@ -34,7 +34,7 @@ export async function generateAiResumeDraft(input: {
       "Use only the supplied verified candidate facts. Do not invent dates, employers, degrees, metrics, skills, tools or achievements.",
       "Every bullet and skill must cite one or more exact fact IDs from the supplied facts.",
       "The summary must only restate supported facts. If there is not enough evidence, return a short neutral summary.",
-      "Return only valid JSON matching {summary:string, bullets:[{text:string,factIds:string[]}], skills:[{name:string,factIds:string[]}]} .",
+      "Return only valid JSON matching {summary:{text:string,factIds:string[]}, bullets:[{text:string,factIds:string[]}], skills:[{name:string,factIds:string[]}]} .",
     ].join(" "),
     user: JSON.stringify({
       targetRole: input.targetRole.slice(0, 160),
@@ -44,7 +44,7 @@ export async function generateAiResumeDraft(input: {
   });
   const normalized = response.trim().replace(/^\u0060{3}(?:json)?\s*/i, "").replace(/\s*\u0060{3}$/i, "");
   const draft = aiDraftSchema.parse(JSON.parse(normalized));
-  for (const claim of [...draft.bullets, ...draft.skills]) {
+  for (const claim of [draft.summary, ...draft.bullets, ...draft.skills]) {
     if (claim.factIds.some((id) => !allowedIds.has(id))) {
       throw new Error("AI generated a claim with an unknown candidate fact reference. Review and retry.");
     }
