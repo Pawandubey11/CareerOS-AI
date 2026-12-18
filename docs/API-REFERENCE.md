@@ -41,6 +41,9 @@ Account endpoints use a server-managed session cookie. Passwords are hashed with
 - `POST /api/auth/login` — sign in. JSON: `{ "email", "password" }`.
 - `POST /api/auth/logout` — revoke the current session. Send an empty JSON object.
 - `GET /api/auth/me` — return the current session user.
+- `POST /api/auth/email-verification/request` and `/confirm` — send and consume single-use email verification links.
+- `POST /api/auth/password-reset/request` and `/confirm` — send and consume single-use password reset links; successful reset revokes all sessions.
+- `GET/DELETE /api/auth/sessions` and `DELETE /api/auth/sessions/:id` — list/revoke active sessions.
 
 The session cookie is HttpOnly, SameSite=Lax, and Secure in production. Signup and login have persistent per-email attempt limits. Authentication-related schema changes require applying committed Prisma migrations with `npm run db:deploy`, then regenerating Prisma Client.
 
@@ -56,7 +59,7 @@ These endpoints now require an authenticated session and return HTTP 401 otherwi
 - `POST /api/jobs/inspect`
 - `POST /api/match/preview`
 
-Authentication is an initial security layer, not a complete production security certification. Email verification, password recovery, MFA, stronger distributed per-IP abuse controls, and independent security review remain outstanding.
+Authentication is an initial security layer, not a complete production security certification. MFA, stronger distributed per-IP abuse controls, and independent security review remain outstanding. Email verification can be enforced with `REQUIRE_EMAIL_VERIFICATION=true`; SMTP must be configured for verification and recovery messages.
 
 
 ## Candidate workspace APIs
@@ -148,3 +151,6 @@ Revokes the current session.
 
 ### `DELETE /api/auth/sessions/:id`
 Revokes a session owned by the signed-in user.
+
+
+See `docs/ACCOUNT-RECOVERY.md` for SMTP configuration and account lifecycle behavior.
