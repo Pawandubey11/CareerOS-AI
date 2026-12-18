@@ -51,7 +51,9 @@ async function getJson(url: URL): Promise<unknown> {
     signal: AbortSignal.timeout(10_000), cache: "no-store",
   });
   if (!response.ok) throw new Error(`Job source returned HTTP ${response.status}`);
-  return response.json();
+  const payload = await response.text();
+  if (payload.length > 8_000_000) throw new Error("Job source response exceeded the 8 MB safety limit.");
+  return JSON.parse(payload) as unknown;
 }
 
 /** Fetches public jobs from Greenhouse's official public board API; accepts a board slug, never an arbitrary URL. */
