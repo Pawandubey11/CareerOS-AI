@@ -13,6 +13,13 @@ export default function JobsPage() {
   const [matchScores, setMatchScores] = useState<Record<string, number | null>>({});
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  function parseBatchSources() {
+    return batchConfig.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
+      const [provider, board] = line.split(":").map((part) => part.trim());
+      if (provider === "REMOTEOK" || provider === "ARBEITNOW") return { provider };
+      return { provider, board };
+    });
+  }
   async function load() {
     const response = await fetch("/api/jobs/discover");
     if (response.status === 401) { window.location.href = "/login"; return; }
@@ -21,6 +28,13 @@ export default function JobsPage() {
     setJobs(data.jobs ?? []);
   }
   useEffect(() => { void load().catch((error) => setMessage(error.message)); }, []);
+  useEffect(() => {
+    void fetch("/api/jobs/discover/subscriptions", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (data?.sources?.length) setBatchConfig(data.sources.filter((source: { enabled: boolean }) => source.enabled).map((source: { provider: string; board: string }) => source.provider + (source.board ? ":" + source.board : "")).join("\n"));
+      }).catch(() => undefined);
+  }, []);
   async function discover(event: FormEvent) {
     event.preventDefault(); setBusy(true); setMessage("");
     try {
@@ -34,11 +48,7 @@ export default function JobsPage() {
   async function discoverBatch(event: FormEvent) {
     event.preventDefault(); setBusy(true); setMessage("");
     try {
-      const sources = batchConfig.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
-        const [provider, board] = line.split(":").map((part) => part.trim());
-        if (provider === "REMOTEOK" || provider === "ARBEITNOW") return { provider };
-        return { provider, board };
-      });
+      const sources = parseBatchSources();
       const response = await fetch("/api/jobs/discover/batch", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sources }),
@@ -49,6 +59,20 @@ export default function JobsPage() {
       const failures = (data.sourceResults ?? []).filter((item: { error?: string }) => item.error).length;
       setMessage("Discovered " + data.discovered + " postings across " + data.requestedSources + " sources; saved " + data.saved + ". Failed sources: " + failures + ".");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Batch discovery failed."); }
+    finally { setBusy(false); }
+  }
+  async function saveSubscriptions() {
+    setBusy(true); setMessage("");
+    try {
+      const sources = parseBatchSources();
+      const response = await fetch("/api/jobs/discover/subscriptions", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sources }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to save sources.");
+      setMessage("Saved " + data.saved + " sources for automatic discovery every six hours.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Unable to save sources."); }
     finally { setBusy(false); }
   }
   async function assessFit(job: Job) {
@@ -91,7 +115,7 @@ export default function JobsPage() {
       <p className="mt-1 text-xs leading-5 text-slate-400">Add one source per line. Format ATS boards as PROVIDER:slug and public feeds as REMOTEOK or ARBEITNOW. Up to ten sources can be scanned in one run.</p>
       <form onSubmit={discoverBatch} className="mt-3">
         <textarea value={batchConfig} onChange={(e) => setBatchConfig(e.target.value)} rows={5} maxLength={2000} className="w-full rounded-xl border border-white/15 bg-slate-950 px-4 py-3 font-mono text-xs leading-6"/>
-        <button disabled={busy || !batchConfig.trim()} className="mt-3 rounded-xl bg-violet-500 px-5 py-3 text-sm font-semibold disabled:opacity-50">{busy ? "Discovering…" : "Run multi-board discovery"}</button>
+        <button disabled={busy || !batchConfig.trim()} className="mt-3 rounded-xl bg-violet-500 px-5 py-3 text-sm font-semibold disabled:opacity-50">{busy ? "Discovering…" : "Run multi-board discovery"}</button><button type="button" onClick={() => void saveSubscriptions()} disabled={busy || !batchConfig.trim()} className="ml-2 mt-3 rounded-xl border border-white/15 px-5 py-3 text-sm disabled:opacity-50">Save for scheduled discovery</button>
       </form>
     </section>
     <section className="mt-7 rounded-2xl border border-white/10 bg-white/[.03] p-6"><h2 className="font-semibold">Add a company job board</h2>
