@@ -88,7 +88,7 @@ export default function JobsPage() {
   async function prepareApplication(job: Job) {
     setMessage("");
     const response = await fetch("/api/applications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-      company: job.company, roleTitle: job.title, ...(job.canonicalUrl ? { jobUrl: job.canonicalUrl } : {}),
+      jobId: job.id, company: job.company, roleTitle: job.title, ...(job.canonicalUrl ? { jobUrl: job.canonicalUrl } : {}),
       status: "PLANNING", notes: "Prepared from CareerOS job discovery. Review the employer requirements and your application details before submitting externally.",
     }) });
     const data = await response.json();
