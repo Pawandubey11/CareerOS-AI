@@ -12,6 +12,7 @@ export default function JobsPage() {
   const [locationQuery, setLocationQuery] = useState("");
   const [batchConfig, setBatchConfig] = useState("REMOTEOK\nARBEITNOW");
   const [matchScores, setMatchScores] = useState<Record<string, number | null>>({});
+  const [batchResults, setBatchResults] = useState<{ requestedSources: number; discovered: number; uniqueJobs: number; saved: number; sourceResults: { provider: string; board: string | null; discovered: number; error?: string }[] } | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   function parseBatchSources() {
@@ -56,6 +57,7 @@ export default function JobsPage() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Batch discovery failed.");
+      setBatchResults({ requestedSources: data.requestedSources, discovered: data.discovered, uniqueJobs: data.uniqueJobs, saved: data.saved, sourceResults: data.sourceResults ?? [] });
       await load();
       const failures = (data.sourceResults ?? []).filter((item: { error?: string }) => item.error).length;
       setMessage("Discovered " + data.discovered + " postings across " + data.requestedSources + " sources; saved " + data.saved + ". Failed sources: " + failures + ".");
@@ -115,6 +117,7 @@ export default function JobsPage() {
     <Link href="/" className="text-sm text-violet-300">← Dashboard</Link>
     <header className="mt-7"><p className="text-xs font-semibold uppercase tracking-[.2em] text-violet-300">Opportunity intelligence</p><h1 className="mt-2 text-3xl font-semibold">Job discovery</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Connect Greenhouse, Lever and Ashby company boards, or search public Remote OK and Arbeitnow feeds. CareerOS extracts likely skills and prepares an application draft for your review.</p></header>
     {message && <p role="status" className="mt-5 rounded-xl border border-violet-300/20 bg-violet-300/10 p-3 text-sm text-violet-100">{message}</p>}
+    {batchResults && <section aria-live="polite" className="mt-5 rounded-2xl border border-emerald-300/20 bg-emerald-300/5 p-5"><h2 className="font-semibold">Latest discovery results</h2><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{[{label:"Sources scanned",value:batchResults.requestedSources},{label:"Jobs fetched",value:batchResults.discovered},{label:"Unique jobs",value:batchResults.uniqueJobs},{label:"Saved / updated",value:batchResults.saved}].map((item)=><div key={item.label} className="rounded-xl border border-white/10 bg-slate-950/40 p-3"><p className="text-xs text-slate-400">{item.label}</p><p className="mt-1 text-2xl font-semibold">{item.value}</p></div>)}</div><div className="mt-4 space-y-2">{batchResults.sourceResults.map((item,index)=><div key={item.provider+":"+(item.board??"")+index} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm"><span className="font-medium">{item.provider}{item.board ? " · "+item.board : ""}</span><span className={item.error ? "text-rose-300" : "text-emerald-200"}>{item.error ? "Failed: "+item.error : item.discovered+" jobs fetched"}</span></div>)}</div><p className="mt-3 text-xs text-slate-400">Jobs fetched are source results; unique jobs are deduplicated; saved/updated is the number persisted to your workspace. Open each job card below to inspect its employer posting.</p></section>}
     <section className="mt-7 rounded-2xl border border-violet-300/20 bg-violet-300/5 p-6">
       <h2 className="font-semibold">Multi-board discovery pipeline</h2>
       <p className="mt-1 text-xs leading-5 text-slate-400">Add one source per line. Format ATS boards as PROVIDER:slug and public feeds as REMOTEOK or ARBEITNOW. Up to ten sources can be scanned in one run.</p>
