@@ -36,8 +36,13 @@ export async function POST(request: Request) {
       await tx.workspaceMember.create({ data: { userId: created.id, workspaceId: workspace.id, role: "OWNER" } });
       return created;
     });
+    if (verificationRequired) {
+      const token = await issueAuthToken(user.id, "EMAIL_VERIFICATION", 30);
+      await sendVerificationEmail(user.email, token);
+      return NextResponse.json({ ok: true, verificationRequired: true, message: "Check your email to verify your account before signing in." }, { status: 201 });
+    }
     await createUserSession(user.id);
-    return NextResponse.json({ ok: true, user: { id: user.id, email: user.email, name: user.name } }, { status: 201 });
+    return NextResponse.json({ ok: true, user: { id: user.id, email: user.email, name: user.name }, verificationRequired: false }, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) return NextResponse.json({ ok: false, error: "Invalid signup details.", issues: error.issues }, { status: 400 });
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
