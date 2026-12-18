@@ -9,6 +9,8 @@ export default function JobsPage() {
   const [provider, setProvider] = useState<"GREENHOUSE" | "LEVER" | "ASHBY" | "REMOTEOK" | "ARBEITNOW">("GREENHOUSE");
   const [board, setBoard] = useState("");
   const [query, setQuery] = useState("");
+  const [batchConfig, setBatchConfig] = useState("GREENHOUSE:company-board\nLEVER:company-name\nASHBY:company-board\nREMOTEOK\nARBEITNOW");
+  const [matchScores, setMatchScores] = useState<Record<string, number | null>>({});
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   async function load() {
@@ -29,6 +31,36 @@ export default function JobsPage() {
     } catch (error) { setMessage(error instanceof Error ? error.message : "Discovery failed."); }
     finally { setBusy(false); }
   }
+  async function discoverBatch(event: FormEvent) {
+    event.preventDefault(); setBusy(true); setMessage("");
+    try {
+      const sources = batchConfig.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
+        const [provider, board] = line.split(":").map((part) => part.trim());
+        if (provider === "REMOTEOK" || provider === "ARBEITNOW") return { provider };
+        return { provider, board };
+      });
+      const response = await fetch("/api/jobs/discover/batch", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sources }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Batch discovery failed.");
+      await load();
+      const failures = (data.sourceResults ?? []).filter((item: { error?: string }) => item.error).length;
+      setMessage("Discovered " + data.discovered + " postings across " + data.requestedSources + " sources; saved " + data.saved + ". Failed sources: " + failures + ".");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Batch discovery failed."); }
+    finally { setBusy(false); }
+  }
+  async function assessFit(job: Job) {
+    setMessage("");
+    try {
+      const response = await fetch("/api/jobs/" + job.id + "/match", { method: "POST" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to assess fit.");
+      setMatchScores((current) => ({ ...current, [job.id]: data.assessment.score }));
+      setMessage("Saved advisory fit assessment for " + job.title + ".");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Unable to assess fit."); }
+  }
   async function prepareApplication(job: Job) {
     setMessage("");
     const response = await fetch("/api/applications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
@@ -37,6 +69,16 @@ export default function JobsPage() {
     }) });
     const data = await response.json();
     if (!response.ok) { setMessage(data.error || "Unable to prepare application."); return; }
+    const applicationId = data.application?.id;
+    if (applicationId) {
+      const queued = await fetch("/api/applications/" + applicationId + "/queue", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}),
+      });
+      const queueData = await queued.json();
+      if (!queued.ok) { setMessage("Application saved, but preparation queue failed: " + (queueData.error || "unknown error")); return; }
+      setMessage("Application saved and preparation queued. Track the preparation status in your application workflow.");
+      return;
+    }
     setMessage("Application draft added to your tracker. Review it before taking any action on the employer site.");
   }
   const filtered = jobs.filter((job) => (job.title + " " + job.company + " " + (job.location ?? "") + " " + job.description).toLowerCase().includes(query.toLowerCase()));
@@ -44,6 +86,14 @@ export default function JobsPage() {
     <Link href="/" className="text-sm text-violet-300">← Dashboard</Link>
     <header className="mt-7"><p className="text-xs font-semibold uppercase tracking-[.2em] text-violet-300">Opportunity intelligence</p><h1 className="mt-2 text-3xl font-semibold">Job discovery</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Connect Greenhouse, Lever and Ashby company boards, or search public Remote OK and Arbeitnow feeds. CareerOS extracts likely skills and prepares an application draft for your review.</p></header>
     {message && <p role="status" className="mt-5 rounded-xl border border-violet-300/20 bg-violet-300/10 p-3 text-sm text-violet-100">{message}</p>}
+    <section className="mt-7 rounded-2xl border border-violet-300/20 bg-violet-300/5 p-6">
+      <h2 className="font-semibold">Multi-board discovery pipeline</h2>
+      <p className="mt-1 text-xs leading-5 text-slate-400">Add one source per line. Format ATS boards as PROVIDER:slug and public feeds as REMOTEOK or ARBEITNOW. Up to ten sources can be scanned in one run.</p>
+      <form onSubmit={discoverBatch} className="mt-3">
+        <textarea value={batchConfig} onChange={(e) => setBatchConfig(e.target.value)} rows={5} maxLength={2000} className="w-full rounded-xl border border-white/15 bg-slate-950 px-4 py-3 font-mono text-xs leading-6"/>
+        <button disabled={busy || !batchConfig.trim()} className="mt-3 rounded-xl bg-violet-500 px-5 py-3 text-sm font-semibold disabled:opacity-50">{busy ? "Discovering…" : "Run multi-board discovery"}</button>
+      </form>
+    </section>
     <section className="mt-7 rounded-2xl border border-white/10 bg-white/[.03] p-6"><h2 className="font-semibold">Add a company job board</h2>
       <form onSubmit={discover} className="mt-4 grid gap-3 sm:grid-cols-[180px_1fr_auto]">
         <label className="text-sm">Source<select value={provider} onChange={(e) => setProvider(e.target.value as typeof provider)} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-3"><option value="GREENHOUSE">Greenhouse</option><option value="LEVER">Lever</option><option value="ASHBY">Ashby</option><option value="REMOTEOK">Remote OK (global)</option><option value="ARBEITNOW">Arbeitnow (global)</option></select></label>
@@ -54,7 +104,7 @@ export default function JobsPage() {
     <section className="mt-8"><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="text-xl font-semibold">Saved opportunities</h2><p className="mt-1 text-xs text-slate-500">{filtered.length} of {jobs.length} postings</p></div><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search title, company, skills…" className="rounded-xl border border-white/15 bg-slate-950 px-4 py-2.5 text-sm sm:w-80"/></div>
       {filtered.length === 0 ? <p className="mt-4 rounded-xl border border-white/10 p-6 text-sm text-slate-400">No jobs yet. Add a public board above to discover opportunities.</p> : <div className="mt-4 grid gap-4 lg:grid-cols-2">{filtered.map((job) => <article key={job.id} className="rounded-2xl border border-white/10 bg-white/[.03] p-5"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">{job.title}</h3><p className="mt-1 text-sm text-slate-400">{job.company}{job.location ? " · " + job.location : ""}</p></div><span className="rounded-full bg-emerald-300/10 px-2.5 py-1 text-[10px] text-emerald-200">{[job.employmentType, job.workMode, job.seniority].filter(Boolean).join(" · ") || "Role"}</span></div><p className="mt-3 line-clamp-4 whitespace-pre-line text-sm leading-6 text-slate-400">{job.description}</p>
         {job.requirements.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{job.requirements.slice(0, 8).map((item) => <span key={item.id} className="rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-slate-300">{item.label}</span>)}</div>}
-        <div className="mt-5 flex flex-wrap items-center gap-4"><button onClick={() => void prepareApplication(job)} className="rounded-lg bg-violet-500 px-3 py-2 text-xs font-semibold">Prepare application</button>{job.canonicalUrl && <a href={job.canonicalUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-cyan-300">Open employer application ↗</a>}</div></article>)}</div>}
+        <div className="mt-5 flex flex-wrap items-center gap-4"><button onClick={() => void assessFit(job)} className="rounded-lg border border-white/15 px-3 py-2 text-xs">Assess fit{matchScores[job.id] !== undefined ? " · " + (matchScores[job.id] ?? "N/A") + "%" : ""}</button><button onClick={() => void prepareApplication(job)} className="rounded-lg bg-violet-500 px-3 py-2 text-xs font-semibold">Prepare + queue</button>{job.canonicalUrl && <a href={job.canonicalUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-cyan-300">Open employer application ↗</a>}</div></article>)}</div>}
     </section>
   </main>;
 }
