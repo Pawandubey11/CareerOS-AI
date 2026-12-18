@@ -14,8 +14,11 @@ const securityHeaders = [
 const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
-  // Keep PDF.js external so its legacy worker resolves from node_modules at runtime.
+  // Keep PDF.js and its worker available to the Node upload route at runtime.
   serverExternalPackages: ["pdfjs-dist"],
+  outputFileTracingIncludes: {
+    "/api/documents/upload": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
