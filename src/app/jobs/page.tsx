@@ -26,14 +26,35 @@ export default function JobsPage() {
     });
   }
   async function load() {
-    const response = await fetch("/api/jobs/discover");
+    let response = await fetch("/api/jobs/discover", { cache: "no-store" });
     if (response.status === 401) { window.location.href = "/login"; return; }
-    const data = await response.json();
+    let data = await response.json();
     if (!response.ok) throw new Error(data.error || "Unable to load jobs.");
-    const loadedJobs: Job[] = data.jobs ?? [];
+    let loadedJobs: Job[] = data.jobs ?? [];
+    // A new workspace should not look broken/empty: seed it from public feeds once.
+    // ATS company boards remain opt-in because their board slugs must be supplied by the user.
+    if (loadedJobs.length === 0) {
+      const discovery = await fetch("/api/jobs/discover/batch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sources: [{ provider: "REMOTEOK" }, { provider: "ARBEITNOW" }] }),
+      });
+      const discoveryData = await discovery.json();
+      if (!discovery.ok) throw new Error(discoveryData.error || "Could not fetch public job listings.");
+      response = await fetch("/api/jobs/discover", { cache: "no-store" });
+      data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to load discovered jobs.");
+      loadedJobs = data.jobs ?? [];
+      setBatchResults({
+        requestedSources: discoveryData.requestedSources, discovered: discoveryData.discovered,
+        uniqueJobs: discoveryData.uniqueJobs, saved: discoveryData.saved,
+        sourceResults: discoveryData.sourceResults ?? [],
+      });
+      if (loadedJobs.length === 0) setMessage("No public openings were returned. Add an ATS company board or retry discovery.");
+    }
     setJobs(loadedJobs);
     // Match every saved opening on load; use the persisted backend assessment route.
-    const assessments = await Promise.allSettled(loadedJobs.map(async (job) => {
+    const assessments = await Promise.allSettled(loadedJobs.slice(0, 100).map(async (job) => {
       const result = await fetch("/api/jobs/" + job.id + "/match", { method: "POST" });
       const payload = await result.json();
       if (!result.ok) throw new Error(payload.error || "Match assessment failed");
@@ -171,8 +192,8 @@ export default function JobsPage() {
         <button disabled={busy || ((provider === "GREENHOUSE" || provider === "LEVER" || provider === "ASHBY") && !board.trim())} className="self-end rounded-xl bg-violet-500 px-5 py-3 text-sm font-semibold disabled:opacity-50">{busy ? "Discovering…" : "Discover jobs"}</button>
       </form><p className="mt-3 text-xs text-slate-500">For company ATS sources, enter the public board slug, not a URL. Remote OK and Arbeitnow use public feeds and need no slug.</p>
     </section>
-    <section className="mt-8"><div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">{[{label:"Companies / boards",value:new Set(jobs.map((job) => job.company)).size},{label:"Open roles",value:jobs.length},{label:"Matched roles",value:Object.keys(matchScores).filter((id) => (matchScores[id] ?? 0) > 0).length},{label:"High match (70%+)",value:Object.values(matchScores).filter((score) => (score ?? 0) >= 70).length}].map((item) => <div key={item.label} className="rounded-xl border border-white/10 bg-white/[.03] p-3"><p className="text-xs text-slate-400">{item.label}</p><p className="mt-1 text-2xl font-semibold">{item.value}</p></div>)}</div><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="text-xl font-semibold">Matched companies &amp; open roles</h2><p className="mt-1 text-xs text-slate-500">Match scores are calculated automatically when this list loads. Discovery fetches public job-board feeds. These filters narrow the jobs already saved in your workspace. {filtered.length} of {jobs.length} postings shown.</p></div><div className="grid gap-2 sm:grid-cols-2"><input value={skillQuery} onChange={(e) => setSkillQuery(e.target.value)} placeholder="Filter by skill, role or company…" aria-label="Filter jobs by skill, role or company" className="rounded-xl border border-white/15 bg-slate-950 px-4 py-2.5 text-sm"/><input value={locationQuery} onChange={(e) => setLocationQuery(e.target.value)} placeholder="Filter by location or Remote…" aria-label="Filter jobs by location" className="rounded-xl border border-white/15 bg-slate-950 px-4 py-2.5 text-sm"/></div></div>
-      {filtered.length === 0 ? <p className="mt-4 rounded-xl border border-white/10 p-6 text-sm text-slate-400">No jobs yet. Add a public board above to discover opportunities.</p> : <div className="mt-4 grid gap-4 lg:grid-cols-2">{filtered.map((job) => <article key={job.id} className="rounded-2xl border border-white/10 bg-white/[.03] p-5"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">{job.title}</h3><p className="mt-1 text-sm text-slate-400">{(["GREENHOUSE", "LEVER", "ASHBY"].includes((job.sourceKey ?? "").split(":")[0]) ? "ATS board · " + job.company + " (display name not provided by feed)" : job.company)}{job.location ? " · " + job.location : ""}</p></div><div className="flex flex-wrap justify-end gap-1"><span className="rounded-full bg-violet-300/10 px-2.5 py-1 text-[10px] text-violet-200">{(job.sourceKey ?? "").split(":")[0] || "Job board"}</span><span className="rounded-full bg-emerald-300/10 px-2.5 py-1 text-[10px] text-emerald-200">{[job.employmentType, job.workMode, job.seniority].filter(Boolean).join(" · ") || "Role"}</span></div></div><p className="mt-3 line-clamp-4 whitespace-pre-line text-sm leading-6 text-slate-400">{job.description}</p>
+    <section className="mt-8"><div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">{[{label:"Companies / boards",value:new Set(jobs.map((job) => job.company)).size},{label:"Open roles",value:jobs.length},{label:"Matched roles",value:Object.keys(matchScores).filter((id) => (matchScores[id] ?? 0) > 0).length},{label:"High match (70%+)",value:Object.values(matchScores).filter((score) => (score ?? 0) >= 70).length}].map((item) => <div key={item.label} className="rounded-xl border border-white/10 bg-white/[.03] p-3"><p className="text-xs text-slate-400">{item.label}</p><p className="mt-1 text-2xl font-semibold">{item.value}</p></div>)}</div><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="text-xl font-semibold">Matched companies &amp; open roles</h2><p className="mt-1 text-xs text-slate-500">Match scores are calculated automatically for the first 100 saved openings when this list loads. An empty workspace is seeded from Remote OK and Arbeitnow public feeds; ATS boards require their public board slug. These filters narrow the jobs already saved in your workspace. {filtered.length} of {jobs.length} postings shown.</p></div><div className="grid gap-2 sm:grid-cols-2"><input value={skillQuery} onChange={(e) => setSkillQuery(e.target.value)} placeholder="Filter by skill, role or company…" aria-label="Filter jobs by skill, role or company" className="rounded-xl border border-white/15 bg-slate-950 px-4 py-2.5 text-sm"/><input value={locationQuery} onChange={(e) => setLocationQuery(e.target.value)} placeholder="Filter by location or Remote…" aria-label="Filter jobs by location" className="rounded-xl border border-white/15 bg-slate-950 px-4 py-2.5 text-sm"/></div></div>
+      {filtered.length === 0 ? <p className="mt-4 rounded-xl border border-white/10 p-6 text-sm text-slate-400">No matching job records are saved yet. Check the discovery results above, retry the public feeds, or add an ATS company board.</p> : <div className="mt-4 grid gap-4 lg:grid-cols-2">{filtered.map((job) => <article key={job.id} className="rounded-2xl border border-white/10 bg-white/[.03] p-5"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">{job.title}</h3><p className="mt-1 text-sm text-slate-400">{(["GREENHOUSE", "LEVER", "ASHBY"].includes((job.sourceKey ?? "").split(":")[0]) ? "ATS board · " + job.company + " (display name not provided by feed)" : job.company)}{job.location ? " · " + job.location : ""}</p></div><div className="flex flex-wrap justify-end gap-1"><span className="rounded-full bg-violet-300/10 px-2.5 py-1 text-[10px] text-violet-200">{(job.sourceKey ?? "").split(":")[0] || "Job board"}</span><span className="rounded-full bg-emerald-300/10 px-2.5 py-1 text-[10px] text-emerald-200">{[job.employmentType, job.workMode, job.seniority].filter(Boolean).join(" · ") || "Role"}</span></div></div><p className="mt-3 line-clamp-4 whitespace-pre-line text-sm leading-6 text-slate-400">{job.description}</p>
         {job.requirements.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{job.requirements.slice(0, 8).map((item) => <span key={item.id} className="rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-slate-300">{item.label}</span>)}</div>}
         {(job.salaryMin || job.salaryMax) && <p className="mt-3 text-xs font-medium text-emerald-200">Salary range: {job.salaryMin?.toLocaleString()} – {job.salaryMax?.toLocaleString()} {job.currency}</p>}
         {([{label:"Responsibilities",items:job.responsibilities},{label:"Qualifications",items:job.qualifications},{label:"Benefits",items:job.benefits}] as const).filter(section=>section.items?.length).map(section=><details key={section.label} className="mt-3 rounded-lg border border-white/10 p-3"><summary className="cursor-pointer text-xs font-semibold text-slate-300">{section.label} ({section.items?.length})</summary><ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-5 text-slate-400">{section.items?.slice(0,8).map((item,index)=><li key={index}>{item}</li>)}</ul></details>)}
