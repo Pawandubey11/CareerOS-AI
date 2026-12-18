@@ -18,11 +18,11 @@ async function main() {
     const context = await browser.newContext({ acceptDownloads: false, serviceWorkers: "block" });
     const page = await context.newPage();
     await page.route("**/*", async (route) => {
-      if (isSafeBrowserRequest(route.request().url())) await route.continue();
+      if (isSafeBrowserRequest(route.request().url(), allowedHosts)) await route.continue();
       else await route.abort("blockedbyclient");
     });
     page.on("framenavigated", (frame) => {
-      if (frame === page.mainFrame()) {\n        try {\n          const navigated = new URL(frame.url());\n          if (!allowedHosts.has(navigated.hostname.toLowerCase()) || !isSafeBrowserRequest(frame.url())) void page.close();\n        } catch { void page.close(); }\n      }
+      if (frame === page.mainFrame()) {\n        try {\n          const navigated = new URL(frame.url());\n          if (!allowedHosts.has(navigated.hostname.toLowerCase()) || !isSafeBrowserRequest(frame.url(), allowedHosts)) void page.close();\n        } catch { void page.close(); }\n      }
     });
     await page.goto(target.toString(), { waitUntil: "domcontentloaded", timeout: 30_000 });
     console.log("Opened " + target.hostname + " in an isolated, temporary browser context.");
