@@ -22,7 +22,12 @@ async function main() {
       else await route.abort("blockedbyclient");
     });
     page.on("framenavigated", (frame) => {
-      if (frame === page.mainFrame()) {\n        try {\n          const navigated = new URL(frame.url());\n          if (!allowedHosts.has(navigated.hostname.toLowerCase()) || !isSafeBrowserRequest(frame.url(), allowedHosts)) void page.close();\n        } catch { void page.close(); }\n      }
+      if (frame === page.mainFrame()) {
+        try {
+          const navigated = new URL(frame.url());
+          if (!allowedHosts.has(navigated.hostname.toLowerCase()) || !isSafeBrowserRequest(frame.url(), allowedHosts)) void page.close();
+        } catch { void page.close(); }
+      }
     });
     await page.goto(target.toString(), { waitUntil: "domcontentloaded", timeout: 30_000 });
     console.log("Opened " + target.hostname + " in an isolated, temporary browser context.");
