@@ -25,21 +25,17 @@ export async function POST(request: Request) {
     const input = discoveryBatchSchema.parse(body.value);
     const saved = await prisma.$transaction(async (tx) => {
       await tx.jobSourceSubscription.updateMany({ where: { userId: user.id }, data: { enabled: false } });
-      const rows = [];
-      for (const source of input.sources) {
-        rows.push(await tx.jobSourceSubscription.upsert({
-          where: {
-            userId_provider_board: {
-              userId: user.id,
-              provider: source.provider,
-              board: source.board ?? "",
-            },
+      return Promise.all(input.sources.map((source) => tx.jobSourceSubscription.upsert({
+        where: {
+          userId_provider_board: {
+            userId: user.id,
+            provider: source.provider,
+            board: source.board ?? "",
           },
-          create: { userId: user.id, provider: source.provider, board: source.board ?? "", enabled: true },
-          update: { enabled: true },
-        }));
-      }
-      return rows;
+        },
+        create: { userId: user.id, provider: source.provider, board: source.board ?? "", enabled: true },
+        update: { enabled: true },
+      })));
     });
     return NextResponse.json({ ok: true, saved: saved.length, sources: saved });
   } catch (error) {
