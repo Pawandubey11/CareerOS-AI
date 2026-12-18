@@ -88,6 +88,7 @@ model User {
   authTokens   AuthToken[]
   emailVerifiedAt DateTime?
   connectedAccounts ConnectedAccount[]
+  jobSubscriptions JobSourceSubscription[]
 }
 
 model Workspace {
@@ -401,4 +402,19 @@ model ConnectedAccount {
 
   @@unique([userId, provider])
   @@index([userId, provider])
+}
+
+
+model JobSourceSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  provider  String
+  board     String   @default("")
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider, board])
+  @@index([enabled, provider])
 }
