@@ -18,6 +18,7 @@ export default function LoginPage() {
     event.preventDefault();
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       const response = await fetch(`/api/auth/${mode}`, {
         method: "POST",
@@ -27,6 +28,7 @@ export default function LoginPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Unable to continue.");
+      if (result.verificationRequired) { setMode("login"); setNotice(result.message || "Check your inbox to verify your email."); return; }
       router.replace("/");
       router.refresh();
     } catch (cause) {
@@ -49,7 +51,8 @@ export default function LoginPage() {
         {notice && <p role="status" className="rounded-xl border border-violet-300/20 bg-violet-300/10 p-3 text-sm text-violet-100">{notice}</p>}\n        {error && <p role="alert" className="rounded-xl border border-rose-400/20 bg-rose-400/10 p-3 text-sm text-rose-200">{error}</p>}
         <button disabled={busy} className="w-full rounded-xl bg-violet-500 px-5 py-3 font-semibold text-white hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-60">{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</button>
       </form>
-      {mode === "login" && <div className="mt-4 flex justify-between text-xs"><Link href="/forgot-password" className="text-violet-300">Forgot password?</Link><Link href="/verify-email" className="text-violet-300">Resend verification</Link></div>}\n      <p className="mt-6 text-center text-sm text-slate-400">{mode === "login" ? "New to CareerOS?" : "Already have an account?"} <button onClick={()=>{setMode(mode === "login" ? "signup" : "login");setError("");}} className="font-medium text-violet-300 hover:text-violet-200">{mode === "login" ? "Create an account" : "Sign in"}</button></p>
+      {mode === "login" && <div className="mt-4 flex justify-between text-xs"><Link href="/forgot-password" className="text-violet-300">Forgot password?</Link><Link href="/verify-email" className="text-violet-300">Resend verification</Link></div>}\n      {mode === "login" && <div className="mt-4 flex justify-between text-xs"><Link href="/forgot-password" className="text-violet-300">Forgot password?</Link><Link href="/verify-email" className="text-violet-300">Resend verification</Link></div>}
+      <p className="mt-6 text-center text-sm text-slate-400">{mode === "login" ? "New to CareerOS?" : "Already have an account?"} <button onClick={()=>{setMode(mode === "login" ? "signup" : "login");setError("");}} className="font-medium text-violet-300 hover:text-violet-200">{mode === "login" ? "Create an account" : "Sign in"}</button></p>
       <p className="mt-6 text-center text-xs leading-5 text-slate-500">Use a unique password. This account system is still under active development.</p>
     </section>
   </main>;
