@@ -16,7 +16,7 @@ export async function POST(request:Request){
  const user=await prisma.user.findUnique({where:{email},select:{id:true}});
  if(user){
   try{const token=await issueAuthToken(user.id,"PASSWORD_RESET",30);await sendPasswordResetEmail(email,token);}
-  catch{return NextResponse.json({ok:true,message:"If the address needs verification, an email will be sent."},{status:202});}
+  catch{return NextResponse.json({ok:true,message:"If an account exists for that address, a password reset email will be sent."},{status:202});}
  }
  return NextResponse.json({ok:true,message:"If an account exists for that address, a password reset email will be sent."},{status:202});
 }
