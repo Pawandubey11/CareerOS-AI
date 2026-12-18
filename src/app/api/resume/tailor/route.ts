@@ -1,6 +1,7 @@
 import { getCurrentUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import { createAiProvider } from "@/lib/ai/provider";\nimport { generateAiResumeDraft } from "@/lib/resume/ai-tailor";
+import { createAiProvider } from "@/lib/ai/provider";
+import { generateAiResumeDraft } from "@/lib/resume/ai-tailor";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { buildTailoringPlan, resumeReviewReadiness } from "@/lib/resume/tailor";
