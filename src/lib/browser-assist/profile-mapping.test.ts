@@ -7,8 +7,8 @@ describe("verified browser field suggestions", () => {
       { id: "1", category: "email", value: "ada@example.com" },
       { id: "2", category: "full_name", value: "Ada Lovelace" },
     ])).toEqual([
-      { label: "Full name", value: "Ada Lovelace", sourceFactId: "2" },
       { label: "Email", value: "ada@example.com", sourceFactId: "1" },
+      { label: "Full name", value: "Ada Lovelace", sourceFactId: "2" },
     ]);
   });
   it("omits ambiguous conflicting values and unknown categories", () => {
