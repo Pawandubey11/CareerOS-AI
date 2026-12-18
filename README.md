@@ -58,7 +58,7 @@ Open http://localhost:3000.
 
 ## Local browser assist
 
-Install Chromium with `npx playwright install chromium`, set `BROWSER_ASSIST_ALLOWED_HOSTS` to exact comma-separated employer hostnames, then run `npm run browser:assist -- https://jobs.example.com/application` to inspect. To fill explicitly approved text fields, create a local JSON file containing exact `{ "label": "...", "value": "..." }` entries and run `npm run browser:assist:fill -- https://jobs.example.com/application ./approved-fields.json --confirm-fill`. It never submits the form.
+Install Chromium with `npx playwright install chromium`, set `BROWSER_ASSIST_ALLOWED_HOSTS` to exact comma-separated employer hostnames, then run `npm run browser:assist -- https://jobs.example.com/application` to inspect. To fill explicitly approved text fields, create a local JSON file containing exact `{ "label": "...", "value": "..." }` entries and run `npm run browser:assist:fill -- https://jobs.example.com/application ./approved-fields.json --confirm-fill`. A separate candidate-confirmed mode can click one unique final submit button only after exact terminal confirmation and validation checks; it never bypasses CAPTCHA or records an application as submitted.
 
 ## Local CLI
 
