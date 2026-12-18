@@ -17,9 +17,13 @@ An India-first career intelligence workspace that combines the strongest product
 - **Posting trust inspection:** flags instruction-like content, requests for personal data, payment pressure, and credential requests.
 - **Resume workspace:** structured resume builder with live text-first preview, saved drafts, PDF/DOCX export, and private PDF/DOCX original uploads with malware scanning integration.
 - **Resume intelligence:** weighted ATS diagnostics, advisory job-phrase coverage, hidden-character/placeholder checks, and candidate-evidence claim auditing that flags unsupported metrics.
-- **Application lifecycle:** validated status transitions, user-scoped persistent application CRUD, transactional status history, and an application tracker UI.
+- **Application lifecycle:** validated status transitions, user-scoped persistent application CRUD, transactional status history, interview planning, and an application tracker UI.
+- **Career workspace:** private CRUD for professional contacts, career tasks, notes, and STAR-format interview stories at `/workspace`.
+- **Calendar export:** authenticated iCalendar export of interview schedules and open task deadlines at `/api/calendar`.
+- **Session management:** view active sessions and revoke other sessions at `/security/sessions`.
+- **Database operations:** operator-run PostgreSQL custom-format backup/restore scripts; see `docs/BACKUP-AND-RESTORE.md`.
 - **AI provider adapter:** server-side OpenAI-compatible provider with response validation and HTTPS checks.
-- **Job discovery and enrichment:** authenticated Greenhouse, Lever and Ashby board discovery, workspace persistence, idempotent source-key upserts, HTML cleanup, and advisory skill/experience/education extraction. Use `/jobs` to add a public board and search saved roles.
+- **Job discovery and enrichment:** authenticated Greenhouse, Lever and Ashby board discovery plus public Remote OK and Arbeitnow feeds, workspace persistence, idempotent source-key upserts, HTML cleanup, and advisory skill/experience/education extraction. Use `/jobs` to add a public board or search global feeds.
 - **Application preparation:** creates a review-first planning record from a discovered role and opens the employer posting for manual completion. CareerOS does not auto-submit external forms.
 - **Playwright browser assist:** optional local CLI opens an exact allowlisted HTTPS employer host in a temporary browser context and inventories visible field labels/types without reading values or filling/submitting anything. See `docs/BROWSER-ASSISTED-APPLICATIONS.md`.
 - **Pipeline orchestration:** composable discovery → normalize → deduplicate → assess → tailor → verify → export stages.
