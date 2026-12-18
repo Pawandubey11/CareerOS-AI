@@ -149,7 +149,7 @@ export default function ResumeBuilderPage() {
       <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Import your existing resume</h2><p className="mt-1 text-xs text-slate-400">Upload a text-based PDF or DOCX (max 5 MB). CareerOS extracts selectable text and fills recognizable fields for your review.</p></div>{loadedResume && documentId && <span className="text-xs text-emerald-200">Saved resume loaded</span>}</div>
       <form onSubmit={uploadResume} className="mt-3 flex flex-wrap items-center gap-3"><input name="resumeFile" type="file" required accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="min-w-0 flex-1 text-sm"/><button disabled={uploadBusy} className="rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-50">{uploadBusy ? "Extracting…" : "Upload & autofill fields"}</button></form>
       {uploadName && <p className="mt-2 text-xs text-slate-400">Current base resume: {uploadName}</p>}
-      <p className="mt-2 text-xs text-slate-500">Scanned/image-only PDFs are not OCR-processed yet. The original file remains private; extracted text is saved in your private resume record.</p>
+      <p className="mt-2 text-xs text-slate-500">Scanned/image-only PDFs are not OCR-processed yet. The source file is discarded after extraction; only the extracted resume text is saved in your private account.</p>
     </section>
     <div className="mt-7 grid gap-6 xl:grid-cols-[1fr_1fr]">
       <section className="rounded-2xl border border-white/10 bg-white/[.03] p-6">
