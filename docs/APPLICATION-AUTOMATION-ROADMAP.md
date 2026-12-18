@@ -10,9 +10,11 @@ CareerOS contains discovery adapters for Greenhouse, Lever, Ashby, Remote OK and
 - `POST /api/applications/:id/queue` enqueues an idempotent preparation task in the existing `BackgroundTask` table.
 - `GET /api/applications/:id/queue` returns only the signed-in user's recent task state and preparation result.
 - `POST /api/internal/automation/worker` claims and processes up to five queued tasks per invocation.
-- The worker requires `AUTOMATION_WORKER_SECRET` and a bearer token. Schedule it externally to process tasks continuously.
+- The worker requires `AUTOMATION_WORKER_SECRET` and a bearer token. `.github/workflows/application-worker.yml` invokes it every five minutes; `.github/workflows/job-discovery.yml` invokes saved-source discovery every six hours. Configure GitHub repository secrets `CAREEROS_APP_URL` and `AUTOMATION_WORKER_SECRET` for both workflows.
 - Tasks have bounded retries (three attempts), an atomic claim transition, and persisted result/error data.
 - `POST /api/jobs/discover/batch` discovers up to ten selected provider boards/feeds in one request, with per-source partial failure reporting and a 500-job persistence cap.
+- `POST /api/jobs/discover/subscriptions` saves a user-owned source list for recurring discovery.
+- `POST /api/internal/automation/discover` refreshes enabled subscriptions with a 500-job cap per run. A GitHub Actions workflow invokes it every six hours.
 - `POST /api/jobs/:id/match` persists an advisory score using verified candidate facts.
 - `POST /api/resume/tailor` supports opt-in AI tailoring. AI receives only verified facts read from the signed-in user's profile; each generated bullet/skill must cite supplied fact IDs.
 
@@ -44,7 +46,7 @@ The pipeline automates discovery, normalization, enrichment, scoring, document p
 
 ## Remaining work
 
-1. Add a hosted scheduler/worker deployment and monitoring for continuous discovery and queued preparation.
+1. Configure GitHub Actions secrets and verify the scheduled worker against the deployed app; add monitoring/alerting for missed runs and repeated failures.
 2. Build the full candidate-facing ranked job feed and one-click create-application UI around batch discovery and match assessments.
 3. Add browser field mapping to the web UI (the current fill helper is local CLI-based).
 4. Add Gmail thread-to-application linking and candidate-reviewed reply drafts; Gmail sending remains disabled.
