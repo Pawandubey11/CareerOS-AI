@@ -18,7 +18,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
   const applications = await prisma.application.findMany({
     where: { userId: user.id },
-    include: { events: { orderBy: { occurredAt: "desc" }, take: 20 }, interviews: { orderBy: { scheduledAt: "asc" } }, job: true },
+    include: { events: { orderBy: { occurredAt: "desc" }, take: 20 }, interviews: { orderBy: { scheduledAt: "asc" } } },
     orderBy: { updatedAt: "desc" },
     take: 200,
   });
