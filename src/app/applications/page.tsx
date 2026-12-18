@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 
 type Status="SAVED"|"PLANNING"|"APPLIED"|"ASSESSMENT"|"INTERVIEW"|"OFFER"|"REJECTED"|"WITHDRAWN";
-type QueueTask={id:string;status:string;attempts:number;result:{tailoring?:{prioritizedFacts?:unknown[];uncoveredKeywords?:string[]};coverLetterBrief?:unknown}|null;error:string|null};
+type QueueTask={id:string;status:string;attempts:number;result:{tailoring?:{targetRole?:string;prioritizedFacts?:{factId:string;category:string;text:string}[];uncoveredKeywords?:string[]};coverLetterBrief?:{opening?:string;jobNeedsToAddress?:string[];closing?:string};checklist?:string[]}|null;error:string|null};
 type Application={id:string;company:string;roleTitle:string;jobUrl:string|null;status:Status;notes:string|null;nextAction:string|null;nextActionAt:string|null;updatedAt:string};
 const statuses:Status[]=["SAVED","PLANNING","APPLIED","ASSESSMENT","INTERVIEW","OFFER","REJECTED","WITHDRAWN"];
 const label=(s:Status)=>s.charAt(0)+s.slice(1).toLowerCase();
@@ -55,7 +55,12 @@ export default function ApplicationsPage(){
  </div>
  {queueTasks[item.id]&&<div className="mt-3 rounded-lg border border-white/10 bg-black/10 p-3 text-xs">
   <p className="font-semibold">Preparation: {queueTasks[item.id].status} · attempts {queueTasks[item.id].attempts}</p>
-  {queueTasks[item.id].result?.tailoring&&<p className="mt-1 text-slate-400">{queueTasks[item.id].result?.tailoring?.prioritizedFacts?.length??0} evidence facts prioritized · {(queueTasks[item.id].result?.tailoring?.uncoveredKeywords??[]).length} uncovered job keywords</p>}
+  {queueTasks[item.id].result?.tailoring&&<div className="mt-2 space-y-2 text-slate-300">
+   <p>{queueTasks[item.id].result?.tailoring?.prioritizedFacts?.length??0} verified evidence facts prioritized · {(queueTasks[item.id].result?.tailoring?.uncoveredKeywords??[]).length} uncovered job keywords</p>
+   {queueTasks[item.id].result?.tailoring?.prioritizedFacts?.slice(0,5).map((fact)=><p key={fact.factId} className="border-l border-violet-300/30 pl-2">{fact.category}: {fact.text}</p>)}
+   {queueTasks[item.id].result?.coverLetterBrief?.opening&&<p className="mt-2 text-slate-400">Cover letter brief: {queueTasks[item.id].result?.coverLetterBrief?.opening}</p>}
+   {queueTasks[item.id].result?.checklist?.length&&<p className="text-slate-400">Review checklist: {queueTasks[item.id].result?.checklist?.length} steps</p>}
+  </div>}
   {queueTasks[item.id].error&&<p className="mt-1 text-rose-300">{queueTasks[item.id].error}</p>}
  </div>}
  <div className="mt-4 flex items-center justify-between gap-3"><span className="text-xs text-slate-500">Status</span><select value={item.status} onChange={e=>void changeStatus(item,e.target.value as Status)} className="rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs">{statuses.map(s=><option key={s} value={s}>{label(s)}</option>)}</select></div><p className="mt-3 text-[11px] text-slate-600">Updated {new Date(item.updatedAt).toLocaleDateString()}</p></article>)}</div>}</section></main>;
