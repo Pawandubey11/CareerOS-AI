@@ -17,7 +17,7 @@ const schemas: Record<Resource, z.ZodType> = {
   notes: z.object({ title:z.string().trim().min(1).max(200), content:z.string().min(1).max(20000) }).strict(),
   stories: z.object({ title:z.string().trim().min(1).max(200), situation:z.string().min(1).max(5000), task:z.string().min(1).max(5000), action:z.string().min(1).max(8000), result:z.string().min(1).max(5000), skills:z.array(z.string().trim().min(1).max(80)).max(30).default([]) }).strict()
 };
-function getResource(value: string): Resource | null { return value in model ? value as Resource : null; }
+function getResource(value: string): Resource | null { return Object.hasOwn(model, value) ? value as Resource : null; }
 
 export async function GET(_request: Request, context: { params: Promise<{ resource: string }> }) {
   const user = await getCurrentUser();
