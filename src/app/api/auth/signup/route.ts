@@ -3,6 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth/password";
 import { createUserSession } from "@/lib/auth/session";
+import { issueAuthToken } from "@/lib/auth/tokens";
+import { isAuthEmailConfigured, sendVerificationEmail } from "@/lib/auth/email";
 import { authRateKey, consumeAuthAttempt, trustedClientIp } from "@/lib/auth/rate-limit";
 import { hasValidRequestOrigin, isJsonRequest, readJsonBody } from "@/lib/auth/request";
 
@@ -25,6 +27,8 @@ export async function POST(request: Request) {
     if (!allowed) return NextResponse.json({ ok: false, error: "Too many attempts. Try again later." }, { status: 429 });
     const clientIp = trustedClientIp(request);
     if (clientIp && !(await consumeAuthAttempt(authRateKey("signup-ip", clientIp), 20, 60 * 60))) return NextResponse.json({ ok: false, error: "Too many attempts. Try again later." }, { status: 429 });
+    const verificationRequired = process.env.REQUIRE_EMAIL_VERIFICATION === "true";
+    if (verificationRequired && !isAuthEmailConfigured()) return NextResponse.json({ ok: false, error: "Email verification is required but SMTP delivery is not configured." }, { status: 503 });
     const passwordHash = await hashPassword(input.password);
     const user = await prisma.$transaction(async (tx) => {
       const created = await tx.user.create({ data: { email, name: input.name, passwordHash } });
