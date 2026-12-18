@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 type GmailMessage = { id: string; from: string; subject: string; date: string | null; snippet: string; category: string };
 type CalendarEvent = { id: string; summary: string; start: string | null; end: string | null; url: string | null };
@@ -28,7 +28,7 @@ export default function IntegrationPanel({ connectedEmail }: { connectedEmail: s
     } finally { setBusy(false); }
   }
 
-  async function createEvent(event: React.FormEvent<HTMLFormElement>) {
+  async function createEvent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage("");
     try {
       const response = await fetch("/api/integrations/google/calendar", {
