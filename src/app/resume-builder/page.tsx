@@ -19,6 +19,7 @@ const sections: { key: keyof Fields; label: string; hint: string; rows: number }
 export default function ResumeBuilderPage() {
   const [fields, setFields] = useState<Fields>(initial);
   const [documentId, setDocumentId] = useState<string | null>(null);
+  const [baseDocumentId, setBaseDocumentId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [theme, setTheme] = useState<"modern" | "classic" | "compact" | "executive" | "minimal" | "creative">("modern");
@@ -48,12 +49,14 @@ export default function ResumeBuilderPage() {
       if (response.status === 401) { window.location.href = "/login"; return; }
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to load saved resumes.");
-      const latest = (data.documents ?? []).find((item: { kind: string; contentText?: string | null }) => item.kind === "RESUME" && item.contentText);
+      const resumes = (data.documents ?? []).filter((item: { kind: string; contentText?: string | null }) => item.kind === "RESUME" && item.contentText);
+      const latest = resumes.find((item: { title: string }) => !item.title.startsWith("Role version —")) ?? resumes[0];
       if (!cancelled && latest) {
         setDocumentId(latest.id);
+        setBaseDocumentId(latest.id);
         setFields(parseResumeFields(latest.contentText));
         setUploadName(latest.title);
-        setMessage("Your latest saved resume was loaded. Review the imported fields before editing.");
+        setMessage("Your base resume was loaded. Role-specific versions remain separate.");
       }
     }).catch((error) => { if (!cancelled) setMessage(error instanceof Error ? error.message : "Unable to load saved resumes."); })
       .finally(() => { if (!cancelled) setLoadedResume(true); });
@@ -67,17 +70,31 @@ export default function ResumeBuilderPage() {
     if (!file) return;
     setUploadBusy(true); setMessage(""); setAtsReport(null);
     try {
-      const data = new FormData(); data.set("file", file); data.set("title", file.name.replace(/\.(pdf|docx)$/i, ""));
+      const data = new FormData(); data.set("file", file); data.set("title", "Base resume — " + file.name.replace(/\.(pdf|docx)$/i, ""));
       const response = await fetch("/api/documents/upload", { method: "POST", body: data });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Resume upload failed.");
       setDocumentId(result.document.id);
+      setBaseDocumentId(result.document.id);
       setUploadName(result.document.title);
       setFields(parseResumeFields(result.extractedText || ""));
       setMessage("Resume uploaded and text extracted. Fields were auto-filled where recognizable; review and correct every field before saving.");
       form.reset();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Resume upload failed."); }
     finally { setUploadBusy(false); }
+  }
+  async function loadBaseResume() {
+    if (!baseDocumentId) return;
+    setMessage("");
+    try {
+      const response = await fetch("/api/documents/" + baseDocumentId, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to load base resume.");
+      setDocumentId(data.document.id); setUploadName(data.document.title);
+      setFields(parseResumeFields(data.document.contentText ?? ""));
+      setAtsReport(null); setTailorResult(null); setDraftApplied(false);
+      setMessage("Base resume restored in the editor. Your saved role-specific versions are unchanged.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Unable to load base resume."); }
   }
   async function importProfileFacts() {
     if (!documentId) { setMessage("Save the resume draft before importing its fields to your profile."); return; }
@@ -134,7 +151,7 @@ export default function ResumeBuilderPage() {
   async function saveRoleVersion() {
     if (!draftApplied || !tailorResult?.aiDraft || !targetRole.trim()) return;
     setVersionBusy(true); setMessage("");
-    const title = targetRole.trim().slice(0, 140) + " resume";
+    const title = "Role version — " + targetRole.trim().slice(0, 140);
     try {
       const response = await fetch("/api/documents", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -143,7 +160,7 @@ export default function ResumeBuilderPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to save role-specific resume.");
       setDocumentId(data.document.id); setUploadName(title);
-      setMessage("Saved a separate " + targetRole.trim() + " resume version. Your previous base resume remains unchanged.");
+      setMessage("Saved a separate " + targetRole.trim() + " resume version. Your base resume remains unchanged. Use Load base resume before preparing another role.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Unable to save role-specific resume."); }
     finally { setVersionBusy(false); }
   }
@@ -165,7 +182,7 @@ export default function ResumeBuilderPage() {
     <header className="mt-7"><p className="text-xs font-semibold uppercase tracking-[.2em] text-violet-300">Resume studio</p><h1 className="mt-2 text-3xl font-semibold">Resume builder & live preview</h1><p className="mt-2 text-sm text-slate-400">Build a structured text-first resume, preview changes as you type, then export a PDF or DOCX from your saved draft.</p></header>
     {message && <p role="status" className="mt-5 rounded-xl border border-violet-300/20 bg-violet-300/10 p-3 text-sm">{message}</p>}
     <section className="mt-7 rounded-2xl border border-cyan-300/20 bg-cyan-300/5 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Import your existing resume</h2><p className="mt-1 text-xs text-slate-400">Upload a text-based PDF or DOCX (max 5 MB). CareerOS extracts selectable text and fills recognizable fields for your review.</p></div>{loadedResume && documentId && <span className="text-xs text-emerald-200">Saved resume loaded</span>}</div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Import your existing resume</h2><p className="mt-1 text-xs text-slate-400">Upload a text-based PDF or DOCX (max 5 MB). CareerOS extracts selectable text and fills recognizable fields for your review.</p></div>{loadedResume && baseDocumentId && <span className="text-xs text-emerald-200">Base resume loaded</span>}</div>
       <form onSubmit={uploadResume} className="mt-3 flex flex-wrap items-center gap-3"><input name="resumeFile" type="file" required accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="min-w-0 flex-1 text-sm"/><button disabled={uploadBusy} className="rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-50">{uploadBusy ? "Extracting…" : "Upload & autofill fields"}</button></form>
       {uploadName && <p className="mt-2 text-xs text-slate-400">Current base resume: {uploadName}</p>}
       <p className="mt-2 text-xs text-slate-500">Scanned/image-only PDFs are not OCR-processed yet. The source file is discarded after extraction; only the extracted resume text is saved in your private account.</p>
@@ -188,8 +205,8 @@ export default function ResumeBuilderPage() {
           {([{key:"fullName",label:"Name"},{key:"email",label:"Email"},{key:"phone",label:"Phone"},{key:"location",label:"Location"},{key:"links",label:"Portfolio / LinkedIn / GitHub"}] as const).map((item) => <label key={item.key} className="text-sm">{item.label}<input value={fields[item.key]} onChange={(e) => update(item.key,e.target.value)} maxLength={500} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5"/></label>)}
         </div>
         {sections.map((section) => <label key={section.key} className="mt-5 block text-sm font-medium">{section.label}<span className="mt-1 block text-xs font-normal text-slate-500">{section.hint}</span><textarea value={fields[section.key]} onChange={(e) => update(section.key,e.target.value)} maxLength={20000} rows={section.rows} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-3 text-sm leading-6"/></label>)}
-        <div className="mt-5 flex flex-wrap gap-2"><button onClick={() => void save()} disabled={busy || !fields.fullName.trim()} className="rounded-xl bg-violet-500 px-5 py-3 text-sm font-semibold disabled:opacity-50">{busy ? "Saving…" : documentId ? "Update base resume" : "Save base resume"}</button><button type="button" onClick={() => void importProfileFacts()} disabled={!documentId || importBusy} className="rounded-xl border border-emerald-300/25 px-4 py-3 text-sm text-emerald-200 disabled:opacity-50">{importBusy ? "Importing…" : "Import fields to profile"}</button></div>
-        <p className="mt-2 text-xs text-slate-500">Profile import creates unverified facts only. Review them under My Profile before marking any fact verified for job matching or AI tailoring.</p>
+        <div className="mt-5 flex flex-wrap gap-2"><button onClick={() => void save()} disabled={busy || !fields.fullName.trim()} className="rounded-xl bg-violet-500 px-5 py-3 text-sm font-semibold disabled:opacity-50">{busy ? "Saving…" : documentId ? (documentId === baseDocumentId ? "Update base resume" : "Update role-specific version") : "Save base resume"}</button><button type="button" onClick={() => void importProfileFacts()} disabled={!documentId || importBusy} className="rounded-xl border border-emerald-300/25 px-4 py-3 text-sm text-emerald-200 disabled:opacity-50">{importBusy ? "Importing…" : "Import fields to profile"}</button></div>
+        <div className="mt-2 flex flex-wrap items-center gap-3"><p className="text-xs text-slate-500">Profile import creates unverified facts only. Review them under My Profile before marking any fact verified.</p>{baseDocumentId && documentId !== baseDocumentId && <button type="button" onClick={() => void loadBaseResume()} className="text-xs text-cyan-200 underline">Load base resume</button>}</div>
       </section>
       <section className="min-w-0">
         <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Live preview</h2><label className="text-xs text-slate-400">Theme<select value={theme} onChange={e=>setTheme(e.target.value as typeof theme)} className="ml-2 rounded-lg border border-white/15 bg-slate-950 px-3 py-2"><option value="modern">Modern</option><option value="classic">Classic</option><option value="compact">Compact</option><option value="executive">Executive</option><option value="minimal">Minimal</option><option value="creative">Creative</option></select></label></div>
