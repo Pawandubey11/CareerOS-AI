@@ -1,5 +1,13 @@
 import yauzl from "yauzl";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { GlobalWorkerOptions, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+
+// In Vercel Node functions PDF.js cannot infer the worker URL from the bundled route path.
+// Resolve the installed worker explicitly so its dynamic import never targets /api/.../pdf.worker.mjs.
+GlobalWorkerOptions.workerSrc = pathToFileURL(
+  join(process.cwd(), "node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"),
+).href;
 
 const MAX_EXTRACTED_CHARS = 100_000;
 
