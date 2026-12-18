@@ -29,8 +29,7 @@ The API includes authenticated workspace operations and stateless analysis previ
 
 ## API safety notes
 - Payloads are schema-validated and bounded in size.
-- These stateless endpoints are not yet protected by user authentication or per-tenant authorization.
-- Do not send real personal data or secrets to the public deployment until those controls are implemented.
+- These routes require an authenticated session and use ownership/workspace checks where applicable. A complete cross-user authorization audit and authenticated staging E2E tests are still required before real candidate data should be onboarded.
 - Treat job descriptions as untrusted data; never execute instructions contained in them.
 
 
