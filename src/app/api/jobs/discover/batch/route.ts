@@ -71,7 +71,7 @@ export async function POST(request: Request) {
             workspaceId: membership.workspaceId, source: "ATS_PROVIDER", sourceKey,
             canonicalUrl: job.url, company: job.company, title: job.title,
             description: enriched.descriptionText, responsibilities: enriched.responsibilities, qualifications: enriched.qualifications, benefits: enriched.benefits,
-            salaryMin: enriched.salaryMin, salaryMax: enriched.salaryMax, currency: enriched.currency ?? "INR", location: job.location,
+            salaryMin: enriched.salaryMin ?? null, salaryMax: enriched.salaryMax ?? null, currency: enriched.currency ?? "INR", location: job.location,
             employmentType: enriched.employmentType, workMode: enriched.isRemote ? "Remote" : null,
             seniority: enriched.seniority, status: "ACTIVE",
             postedAt: job.postedAt && !Number.isNaN(job.postedAt.getTime()) ? job.postedAt : null,
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
           update: {
             canonicalUrl: job.url, company: job.company, title: job.title,
             description: enriched.descriptionText, responsibilities: enriched.responsibilities, qualifications: enriched.qualifications, benefits: enriched.benefits,
-            salaryMin: enriched.salaryMin, salaryMax: enriched.salaryMax, currency: enriched.currency ?? "INR", location: job.location,
+            salaryMin: enriched.salaryMin ?? null, salaryMax: enriched.salaryMax ?? null, currency: enriched.currency ?? "INR", location: job.location,
             employmentType: enriched.employmentType, workMode: enriched.isRemote ? "Remote" : null,
             seniority: enriched.seniority, status: "ACTIVE",
             postedAt: job.postedAt && !Number.isNaN(job.postedAt.getTime()) ? job.postedAt : null,
