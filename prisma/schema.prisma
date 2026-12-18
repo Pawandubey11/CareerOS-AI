@@ -86,7 +86,8 @@ model User {
   notes        CareerNote[]
   stories      InterviewStory[]
   authTokens   AuthToken[]
-  emailVerifiedAt DateTime?\n  connectedAccounts ConnectedAccount[]
+  emailVerifiedAt DateTime?
+  connectedAccounts ConnectedAccount[]
 }
 
 model Workspace {
