@@ -21,6 +21,17 @@ export default function ApplicationsPage(){
   if(!r.ok)throw new Error(d.error||"Unable to load preparation status.");
   if(d.tasks?.[0])setQueueTasks(current=>({...current,[id]:d.tasks[0]}));
  }
+ async function copyBrowserFields(id:string){
+  setMessage("");
+  try{
+   const r=await fetch(`/api/applications/${id}/browser-fields`,{cache:"no-store"});
+   const d=await r.json();
+   if(!r.ok)throw new Error(d.error||"Unable to create field mapping.");
+   if(!d.mapping?.length)throw new Error("No unambiguous verified contact facts found. Verify name, email or phone facts in your profile first.");
+   await navigator.clipboard.writeText(JSON.stringify(d.mapping,null,2));
+   setMessage("Verified field suggestions copied. Review the labels and values, save them as approved-fields.json, then run the local browser assist command.");
+  }catch(e){setMessage(e instanceof Error?e.message:"Unable to copy browser field mapping.");}
+ }
  async function queuePreparation(id:string){
   setQueueBusy(id);setMessage("");
   try{
@@ -40,7 +51,7 @@ export default function ApplicationsPage(){
  <section className="mt-7 rounded-2xl border border-white/10 bg-white/[.03] p-6"><h2 className="font-semibold">Add an application</h2><form onSubmit={create} className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-sm">Company<input required value={company} onChange={e=>setCompany(e.target.value)} maxLength={160} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-4 py-3"/></label><label className="text-sm">Role title<input required value={roleTitle} onChange={e=>setRoleTitle(e.target.value)} maxLength={180} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-4 py-3"/></label><label className="text-sm sm:col-span-2">Job URL (optional)<input type="url" value={jobUrl} onChange={e=>setJobUrl(e.target.value)} maxLength={2048} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-4 py-3"/></label><label className="text-sm sm:col-span-2">Notes (optional)<textarea value={notes} onChange={e=>setNotes(e.target.value)} maxLength={10000} rows={2} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-4 py-3"/></label><div><button className="rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-semibold">Save application</button></div></form></section>
  <section className="mt-7"><div className="flex items-center justify-between"><h2 className="text-xl font-semibold">Your applications</h2><span className="text-xs text-slate-500">{items.length} tracked</span></div>{loading?<p className="mt-5 text-sm text-slate-400">Loading…</p>:items.length===0?<p className="mt-5 rounded-xl border border-white/10 p-6 text-sm text-slate-400">No applications yet. Add one above to start your tracker.</p>:<div className="mt-4 grid gap-3 md:grid-cols-2">{items.map(item=><article key={item.id} className="rounded-2xl border border-white/10 bg-white/[.03] p-5"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">{item.roleTitle}</h3><p className="mt-1 text-sm text-slate-400">{item.company}</p></div><button onClick={()=>void remove(item.id)} className="text-xs text-rose-300">Delete</button></div>{item.jobUrl&&<a href={item.jobUrl} target="_blank" rel="noreferrer" className="mt-3 block truncate text-xs text-cyan-300">View job posting ↗</a>}{item.notes&&<p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-300">{item.notes}</p>}<div className="mt-4 flex flex-wrap items-center gap-2">
  <button onClick={()=>void queuePreparation(item.id)} disabled={queueBusy===item.id} className="rounded-lg bg-violet-500 px-3 py-2 text-xs font-semibold disabled:opacity-50">{queueBusy===item.id?"Queueing…":"Queue preparation"}</button>
- <button onClick={()=>void refreshQueue(item.id).catch(e=>setMessage(e.message))} className="rounded-lg border border-white/15 px-3 py-2 text-xs">Refresh prep status</button>
+ <button onClick={()=>void refreshQueue(item.id).catch(e=>setMessage(e.message))} className="rounded-lg border border-white/15 px-3 py-2 text-xs">Refresh prep status</button><button onClick={()=>void copyBrowserFields(item.id)} className="rounded-lg border border-cyan-300/20 px-3 py-2 text-xs text-cyan-200">Copy browser field suggestions</button>
  </div>
  {queueTasks[item.id]&&<div className="mt-3 rounded-lg border border-white/10 bg-black/10 p-3 text-xs">
   <p className="font-semibold">Preparation: {queueTasks[item.id].status} · attempts {queueTasks[item.id].attempts}</p>
