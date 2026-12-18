@@ -14,9 +14,13 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const jar = await cookies();
   const savedState = jar.get("careeros_google_oauth_state")?.value ?? "";
+  const verifier = jar.get("careeros_google_oauth_verifier")?.value ?? "";
   const state = url.searchParams.get("state") ?? "";
-  const clearState = () => jar.delete("careeros_google_oauth_state");
-  if (!savedState || !state) {
+  const clearState = () => {
+    jar.delete("careeros_google_oauth_state");
+    jar.delete("careeros_google_oauth_verifier");
+  };
+  if (!savedState || !state || !verifier) {
     clearState();
     return NextResponse.json({ ok: false, error: "OAuth state is missing. Start the connection again." }, { status: 400 });
   }
@@ -41,7 +45,7 @@ export async function GET(request: Request) {
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri, grant_type: "authorization_code" }),
+      body: new URLSearchParams({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri, grant_type: "authorization_code", code_verifier: verifier }),
       signal: AbortSignal.timeout(15_000),
       cache: "no-store",
     });
