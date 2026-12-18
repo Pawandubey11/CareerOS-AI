@@ -34,6 +34,8 @@ export default function ResumeBuilderPage() {
   const [atsError, setAtsError] = useState("");
   const [loadedResume, setLoadedResume] = useState(false);
   const [importBusy, setImportBusy] = useState(false);
+  const [draftApplied, setDraftApplied] = useState(false);
+  const [versionBusy, setVersionBusy] = useState(false);
   const text = useMemo(() => [
     fields.fullName, [fields.email, fields.phone, fields.location].filter(Boolean).join(" | "), fields.links,
     "PROFESSIONAL SUMMARY", fields.summary, "SKILLS", fields.skills,
@@ -102,7 +104,7 @@ export default function ResumeBuilderPage() {
   }
   function update(key: keyof Fields, value: string) { setFields((current) => ({ ...current, [key]: value })); }
   async function tailorResume() {
-    setTailorBusy(true); setTailorResult(null); setMessage("");
+    setTailorBusy(true); setTailorResult(null); setDraftApplied(false); setMessage("");
     try {
       const response = await fetch("/api/resume/tailor", {
         method: "POST",
@@ -126,14 +128,31 @@ export default function ResumeBuilderPage() {
       skills: draft.skills.map((item) => item.name).join(", "),
       experience: draft.bullets.map((item) => "• " + item.text).join("\n"),
     }));
-    setMessage("AI suggestions copied into the editor. Review and correct them before saving.");
+    setDraftApplied(true);
+    setMessage("AI suggestions copied into the editor. Review and correct them before saving a separate role-specific version.");
+  }
+  async function saveRoleVersion() {
+    if (!draftApplied || !tailorResult?.aiDraft || !targetRole.trim()) return;
+    setVersionBusy(true); setMessage("");
+    const title = targetRole.trim().slice(0, 140) + " resume";
+    try {
+      const response = await fetch("/api/documents", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "RESUME", title, contentText: text }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to save role-specific resume.");
+      setDocumentId(data.document.id); setUploadName(title);
+      setMessage("Saved a separate " + targetRole.trim() + " resume version. Your previous base resume remains unchanged.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Unable to save role-specific resume."); }
+    finally { setVersionBusy(false); }
   }
   async function save() {
     setBusy(true); setMessage("");
     try {
       const response = await fetch(documentId ? "/api/documents/" + documentId : "/api/documents", {
         method: documentId ? "PATCH" : "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: "RESUME", title: "Resume builder draft", contentText: text }),
+        body: JSON.stringify({ kind: "RESUME", title: uploadName || "Resume builder draft", contentText: text }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to save resume.");
@@ -163,7 +182,7 @@ export default function ResumeBuilderPage() {
           <div className="mt-3 flex flex-wrap gap-2"><button onClick={() => void analyzeAts()} disabled={atsBusy || !text.trim()} className="rounded-lg border border-cyan-300/30 px-4 py-2 text-sm text-cyan-100 disabled:opacity-50">{atsBusy ? "Checking…" : "Check this resume against the job"}</button><button onClick={() => void tailorResume()} disabled={tailorBusy || !targetRole.trim() || !jobDescription.trim() || !aiConsent} className="rounded-lg bg-violet-500 px-4 py-2 text-sm font-semibold disabled:opacity-50">{tailorBusy ? "Tailoring…" : "Generate AI tailoring draft"}</button></div>
           {atsError && <p role="alert" className="mt-3 text-xs text-rose-300">{atsError}</p>}
           {atsReport && <div className="mt-4 rounded-xl border border-cyan-300/20 bg-cyan-300/5 p-4"><div className="flex items-center justify-between"><div><p className="text-xs text-slate-400">Advisory ATS diagnostic</p><p className="mt-1 text-3xl font-semibold">{atsReport.score}/100 <span className="text-sm text-cyan-200">Grade {atsReport.grade}</span></p></div><span className="text-xs text-slate-400">{atsReport.metrics?.words ?? 0} words</span></div><div className="mt-3 grid gap-2 sm:grid-cols-2">{(atsReport.components ?? []).map((item) => <div key={item.name} className="rounded-lg border border-white/10 p-2"><div className="flex justify-between gap-2 text-xs"><span>{item.name}</span><b>{item.score}%</b></div><p className="mt-1 text-[11px] text-slate-500">{item.detail}</p></div>)}</div>{atsReport.keywordReport && <div className="mt-3"><p className="text-xs font-semibold">Job keyword coverage: {atsReport.keywordReport.coverage}%</p><p className="mt-1 text-xs text-emerald-200">Found: {atsReport.keywordReport.matched.slice(0,12).join(", ") || "None detected"}</p><p className="mt-1 text-xs text-amber-200">Missing: {atsReport.keywordReport.missing.slice(0,12).join(", ") || "None in this report"}</p></div>}<p className="mt-3 text-[11px] text-slate-500">Advisory text-based checks, not an employer ATS score or hiring probability. Add only accurate skills and evidence.</p></div>}
-          {tailorResult?.aiDraft && <div className="mt-4 rounded-lg border border-white/10 p-3"><p className="text-sm font-medium">Draft ready for review</p><p className="mt-1 text-xs text-slate-400">{tailorResult.aiDraft.bullets.length} evidence-linked bullets · {tailorResult.aiDraft.skills.length} evidence-linked skills</p><button onClick={applyAiDraft} className="mt-3 rounded-lg border border-white/20 px-3 py-2 text-xs">Apply suggestions to editor</button></div>}
+          {tailorResult?.aiDraft && <div className="mt-4 rounded-lg border border-white/10 p-3"><p className="text-sm font-medium">Draft ready for review</p><p className="mt-1 text-xs text-slate-400">{tailorResult.aiDraft.bullets.length} evidence-linked bullets · {tailorResult.aiDraft.skills.length} evidence-linked skills</p><div className="mt-3 flex flex-wrap gap-2"><button onClick={applyAiDraft} className="rounded-lg border border-white/20 px-3 py-2 text-xs">Apply suggestions to editor</button><button onClick={() => void saveRoleVersion()} disabled={!draftApplied || versionBusy} className="rounded-lg bg-emerald-500/90 px-3 py-2 text-xs font-semibold text-slate-950 disabled:opacity-40">{versionBusy ? "Saving version…" : "Save separate role-specific version"}</button></div><p className="mt-2 text-[11px] text-slate-500">This creates a new resume document and leaves your base resume unchanged. Review every suggested claim before saving.</p></div>}
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {([{key:"fullName",label:"Name"},{key:"email",label:"Email"},{key:"phone",label:"Phone"},{key:"location",label:"Location"},{key:"links",label:"Portfolio / LinkedIn / GitHub"}] as const).map((item) => <label key={item.key} className="text-sm">{item.label}<input value={fields[item.key]} onChange={(e) => update(item.key,e.target.value)} maxLength={500} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5"/></label>)}
