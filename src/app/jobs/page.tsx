@@ -2,14 +2,15 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 
-type Job = { id: string; company: string; title: string; location: string | null; canonicalUrl: string | null; description: string; responsibilities: string[] | null; qualifications: string[] | null; benefits: string[] | null; salaryMin: number | null; salaryMax: number | null; currency: string; employmentType: string | null; workMode: string | null; seniority: string | null; postedAt: string | null; requirements: { id: string; label: string; category: string; required: boolean }[] };
+type Job = { id: string; sourceKey?: string | null; company: string; title: string; location: string | null; canonicalUrl: string | null; description: string; responsibilities: string[] | null; qualifications: string[] | null; benefits: string[] | null; salaryMin: number | null; salaryMax: number | null; currency: string; employmentType: string | null; workMode: string | null; seniority: string | null; postedAt: string | null; requirements: { id: string; label: string; category: string; required: boolean }[] };
 
 export default function JobsPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [provider, setProvider] = useState<"GREENHOUSE" | "LEVER" | "ASHBY" | "REMOTEOK" | "ARBEITNOW">("GREENHOUSE");
   const [board, setBoard] = useState("");
-  const [query, setQuery] = useState("");
-  const [batchConfig, setBatchConfig] = useState("GREENHOUSE:company-board\nLEVER:company-name\nASHBY:company-board\nREMOTEOK\nARBEITNOW");
+  const [skillQuery, setSkillQuery] = useState("");
+  const [locationQuery, setLocationQuery] = useState("");
+  const [batchConfig, setBatchConfig] = useState("REMOTEOK\nARBEITNOW");
   const [matchScores, setMatchScores] = useState<Record<string, number | null>>({});
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -105,7 +106,11 @@ export default function JobsPage() {
     }
     setMessage("Application draft added to your tracker. Review it before taking any action on the employer site.");
   }
-  const filtered = jobs.filter((job) => (job.title + " " + job.company + " " + (job.location ?? "") + " " + job.description).toLowerCase().includes(query.toLowerCase()));
+  const filtered = jobs.filter((job) => {
+    const searchable = (job.title + " " + job.company + " " + job.description + " " + (job.requirements ?? []).map((item) => item.label).join(" ")).toLowerCase();
+    const location = ((job.location ?? "") + " " + (job.workMode ?? "")).toLowerCase();
+    return (!skillQuery.trim() || searchable.includes(skillQuery.trim().toLowerCase())) && (!locationQuery.trim() || location.includes(locationQuery.trim().toLowerCase()));
+  });
   return <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
     <Link href="/" className="text-sm text-violet-300">← Dashboard</Link>
     <header className="mt-7"><p className="text-xs font-semibold uppercase tracking-[.2em] text-violet-300">Opportunity intelligence</p><h1 className="mt-2 text-3xl font-semibold">Job discovery</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Connect Greenhouse, Lever and Ashby company boards, or search public Remote OK and Arbeitnow feeds. CareerOS extracts likely skills and prepares an application draft for your review.</p></header>
@@ -125,8 +130,8 @@ export default function JobsPage() {
         <button disabled={busy || ((provider === "GREENHOUSE" || provider === "LEVER" || provider === "ASHBY") && !board.trim())} className="self-end rounded-xl bg-violet-500 px-5 py-3 text-sm font-semibold disabled:opacity-50">{busy ? "Discovering…" : "Discover jobs"}</button>
       </form><p className="mt-3 text-xs text-slate-500">For company ATS sources, enter the public board slug, not a URL. Remote OK and Arbeitnow use public feeds and need no slug.</p>
     </section>
-    <section className="mt-8"><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="text-xl font-semibold">Saved opportunities</h2><p className="mt-1 text-xs text-slate-500">{filtered.length} of {jobs.length} postings</p></div><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search title, company, skills…" className="rounded-xl border border-white/15 bg-slate-950 px-4 py-2.5 text-sm sm:w-80"/></div>
-      {filtered.length === 0 ? <p className="mt-4 rounded-xl border border-white/10 p-6 text-sm text-slate-400">No jobs yet. Add a public board above to discover opportunities.</p> : <div className="mt-4 grid gap-4 lg:grid-cols-2">{filtered.map((job) => <article key={job.id} className="rounded-2xl border border-white/10 bg-white/[.03] p-5"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">{job.title}</h3><p className="mt-1 text-sm text-slate-400">{job.company}{job.location ? " · " + job.location : ""}</p></div><span className="rounded-full bg-emerald-300/10 px-2.5 py-1 text-[10px] text-emerald-200">{[job.employmentType, job.workMode, job.seniority].filter(Boolean).join(" · ") || "Role"}</span></div><p className="mt-3 line-clamp-4 whitespace-pre-line text-sm leading-6 text-slate-400">{job.description}</p>
+    <section className="mt-8"><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="text-xl font-semibold">Saved opportunities</h2><p className="mt-1 text-xs text-slate-500">{filtered.length} of {jobs.length} postings</p></div><div className="grid gap-2 sm:grid-cols-2"><input value={skillQuery} onChange={(e) => setSkillQuery(e.target.value)} placeholder="Filter by skill, role or company…" aria-label="Filter jobs by skill, role or company" className="rounded-xl border border-white/15 bg-slate-950 px-4 py-2.5 text-sm"/><input value={locationQuery} onChange={(e) => setLocationQuery(e.target.value)} placeholder="Filter by location or Remote…" aria-label="Filter jobs by location" className="rounded-xl border border-white/15 bg-slate-950 px-4 py-2.5 text-sm"/></div></div>
+      {filtered.length === 0 ? <p className="mt-4 rounded-xl border border-white/10 p-6 text-sm text-slate-400">No jobs yet. Add a public board above to discover opportunities.</p> : <div className="mt-4 grid gap-4 lg:grid-cols-2">{filtered.map((job) => <article key={job.id} className="rounded-2xl border border-white/10 bg-white/[.03] p-5"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">{job.title}</h3><p className="mt-1 text-sm text-slate-400">{(["GREENHOUSE", "LEVER", "ASHBY"].includes((job.sourceKey ?? "").split(":")[0]) ? job.company.replace(/[-_]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) + " (board)" : job.company)}{job.location ? " · " + job.location : ""}</p></div><div className="flex flex-wrap justify-end gap-1"><span className="rounded-full bg-violet-300/10 px-2.5 py-1 text-[10px] text-violet-200">{(job.sourceKey ?? "").split(":")[0] || "Job board"}</span><span className="rounded-full bg-emerald-300/10 px-2.5 py-1 text-[10px] text-emerald-200">{[job.employmentType, job.workMode, job.seniority].filter(Boolean).join(" · ") || "Role"}</span></div></div><p className="mt-3 line-clamp-4 whitespace-pre-line text-sm leading-6 text-slate-400">{job.description}</p>
         {job.requirements.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{job.requirements.slice(0, 8).map((item) => <span key={item.id} className="rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-slate-300">{item.label}</span>)}</div>}
         {(job.salaryMin || job.salaryMax) && <p className="mt-3 text-xs font-medium text-emerald-200">Salary range: {job.salaryMin?.toLocaleString()} – {job.salaryMax?.toLocaleString()} {job.currency}</p>}
         {([{label:"Responsibilities",items:job.responsibilities},{label:"Qualifications",items:job.qualifications},{label:"Benefits",items:job.benefits}] as const).filter(section=>section.items?.length).map(section=><details key={section.label} className="mt-3 rounded-lg border border-white/10 p-3"><summary className="cursor-pointer text-xs font-semibold text-slate-300">{section.label} ({section.items?.length})</summary><ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-5 text-slate-400">{section.items?.slice(0,8).map((item,index)=><li key={index}>{item}</li>)}</ul></details>)}
