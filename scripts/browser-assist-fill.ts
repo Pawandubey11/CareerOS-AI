@@ -50,7 +50,9 @@ async function main() {
         continue;
       }
       const field = candidates[0];
-      const locator = field.source === "placeholder"\n        ? page.getByPlaceholder(field.label, { exact: true })\n        : page.getByLabel(field.label, { exact: true });
+      const locator = field.source === "placeholder"
+        ? page.getByPlaceholder(field.label, { exact: true })
+        : page.getByLabel(field.label, { exact: true });
       if (await locator.count() !== 1) {
         console.log("Skipped field that is not uniquely addressable: " + mapping.label);
         continue;
