@@ -2,39 +2,38 @@
 
 ## Current foundation
 
-CareerOS already contains job discovery adapters for Greenhouse, Lever, Ashby, Remote OK and Arbeitnow; deterministic job-description enrichment; requirement matching; evidence-first resume tailoring; three resume themes; PDF/DOCX export; application tracking; SMTP account email; iCalendar export; and a local Playwright inspect-only helper.
+CareerOS contains discovery adapters for Greenhouse, Lever, Ashby, Remote OK and Arbeitnow; deterministic job-description enrichment; requirement matching; evidence-first resume tailoring; three resume themes; PDF/DOCX export; application tracking; SMTP account email; iCalendar export; and a local Playwright inspect-only helper.
 
-This integration adds an authenticated application-preparation endpoint:
+## Application preparation and queue
 
-- `POST /api/applications/:id/prepare`
-- Loads only an application owned by the signed-in user.
-- Uses only verified candidate facts.
-- Produces a job-specific evidence-prioritized resume plan and cover-letter brief.
-- Rejects non-HTTPS or credential-bearing employer links.
-- Returns a review checklist and explicitly labels the workflow `CANDIDATE_CONFIRMED`.
+- `POST /api/applications/:id/prepare` creates a synchronous preparation packet.
+- `POST /api/applications/:id/queue` enqueues an idempotent preparation task in the existing `BackgroundTask` table.
+- `POST /api/internal/automation/worker` claims and processes up to five queued tasks per invocation.
+- The worker requires `AUTOMATION_WORKER_SECRET` and a bearer token. Schedule it externally (for example, a private cron job) to process tasks continuously.
+- Tasks have bounded retries (three attempts), a claim transition to prevent concurrent processing, and persisted result/error data in the JSON payload.
+- The task is scoped to an application and user; the worker reloads the application with an ownership predicate and reads verified facts only.
 
 ## Upstream projects studied
 
-- ApplyPilot: https://github.com/Pickle-Pixel/ApplyPilot
-  - Relevant modules: discovery adapters, job-detail enrichment, scoring, resume tailoring and pipeline orchestration.
-- Dossier: https://github.com/AienTech/dossier
-  - Relevant modules: resume theme builder, Gmail-connected application correspondence, application timeline and calendar workflows.
+- ApplyPilot: https://github.com/Pickle-Pixel/ApplyPilot — discovery, enrichment, scoring, tailoring and orchestration patterns.
+- Dossier: https://github.com/AienTech/dossier — resume themes, Gmail-connected correspondence, application timeline and calendar workflows.
 
-The CareerOS implementation is adapted to its existing Next.js/Prisma domain model rather than importing either project's Python or desktop application runtime wholesale. Review each upstream license and preserve applicable notices when copying or modifying upstream source. This document is not a substitute for license compliance.
+The integration adapts those patterns to CareerOS's Next.js/Prisma domain model. Any direct upstream code reuse must retain notices and comply with the applicable licenses.
 
 ## Automation boundary
 
-The pipeline can automate discovery, normalization, enrichment, scoring, document preparation and browser navigation/inspection. It must not bypass employer anti-bot controls or silently send candidate personal data. Before an external submission, the candidate must verify role eligibility, every generated claim, screening answers, attachments and declarations, then personally confirm the final action. A job board's terms and application rules take precedence.
+The pipeline automates discovery, normalization, enrichment, scoring, document preparation and browser navigation/inspection. It must not bypass employer anti-bot controls or silently send candidate personal data. Before an external submission, the candidate must verify role eligibility, every generated claim, screening answers, attachments and declarations, then personally confirm the final action. Employer terms and application rules take precedence.
 
-## Next implementation milestones
+## Next milestones
 
-1. Persist workflow runs and stage events using the existing BackgroundTask infrastructure with idempotency and retry limits.
-2. Add scheduled discovery with per-provider quotas and stale-posting checks.
-3. Expand resume design into configurable theme tokens, section ordering and live preview while preserving ATS-friendly export.
-4. Add browser-assisted field mapping with an explicit field-by-field review screen; do not automate CAPTCHA or final submission.
-5. Add Gmail OAuth for read-only application-message classification first, then draft replies; keep sending behind explicit user confirmation.
+1. Add scheduled multi-source discovery with per-provider quotas, board registry and stale-posting checks.
+2. Add persistent match assessments and ranked candidate job feed.
+3. Expand resume design into configurable theme tokens, section ordering, typography and live preview while retaining ATS-friendly export.
+4. Add browser-assisted field mapping and autofill only for candidate-reviewed, explicitly approved fields; keep final submission under candidate control.
+5. Add Gmail OAuth with read-only application-message classification first, then reply drafts; sending requires explicit confirmation.
 6. Add Google Calendar OAuth for interview event sync, with scoped permissions and conflict handling.
+7. Add end-to-end tests, worker monitoring and deployment runbooks.
 
 ## Not implemented by this change
 
-This change does not submit employer applications, run a background worker, establish Gmail OAuth, or synchronize Google Calendar. Existing SMTP account email and .ics export are not equivalent to Gmail/Calendar OAuth integrations.
+The worker is a pull endpoint and requires an external scheduler; no hosted scheduler is provisioned. This does not submit employer applications, establish Gmail OAuth, synchronize Google Calendar, or fill application forms. Existing SMTP account email and .ics export are not equivalent to Gmail/Calendar OAuth integrations.
