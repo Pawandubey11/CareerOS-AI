@@ -204,7 +204,8 @@ The recommended hosting layout is **Vercel for the Next.js web app + managed Pos
 
 Use `.env.example` as the source of truth. At minimum, deployment planning must account for:
 
-- `DATABASE_URL` — PostgreSQL connection string.
+- `DATABASE_URL` — PostgreSQL runtime connection string. Prefer the provider's pooled URL for Vercel serverless traffic when available.
+- `DIRECT_DATABASE_URL` — store the provider's direct (non-pooled) connection string in the deployment/release environment for migrations. The Prisma schema currently reads `DATABASE_URL`, so the migration command overrides it for that process: `DATABASE_URL="$DIRECT_DATABASE_URL" npx prisma migrate deploy`.
 - `AUTOMATION_WORKER_SECRET` — shared secret for protected internal automation calls.
 - `APP_ORIGIN` or `NEXT_PUBLIC_APP_URL` — canonical deployed app origin.
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` — Google OAuth configuration.
