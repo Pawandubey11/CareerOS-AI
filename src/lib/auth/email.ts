@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 
+export function isAuthEmailConfigured():boolean{return Boolean(process.env.SMTP_HOST?.trim()&&process.env.SMTP_FROM?.trim());}
 function config(){
  const host=process.env.SMTP_HOST?.trim();
  const from=process.env.SMTP_FROM?.trim();
