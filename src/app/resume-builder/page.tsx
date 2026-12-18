@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 
-type TailorResponse = { aiDraft?: { summary: string; bullets: { text: string; factIds: string[] }[]; skills: { name: string; factIds: string[] }[] } | null; note?: string; error?: string };
+type TailorResponse = { aiDraft?: { summary: { text: string; factIds: string[] }; bullets: { text: string; factIds: string[] }[]; skills: { name: string; factIds: string[] }[] } | null; note?: string; error?: string };
 type Fields = { fullName: string; email: string; phone: string; location: string; links: string; summary: string; skills: string; experience: string; education: string; projects: string };
 const initial: Fields = { fullName: "", email: "", phone: "", location: "", links: "", summary: "", skills: "", experience: "", education: "", projects: "" };
 const sections: { key: keyof Fields; label: string; hint: string; rows: number }[] = [
@@ -50,7 +50,7 @@ export default function ResumeBuilderPage() {
     if (!draft) return;
     setFields((current) => ({
       ...current,
-      summary: draft.summary,
+      summary: draft.summary.text,
       skills: draft.skills.map((item) => item.name).join(", "),
       experience: draft.bullets.map((item) => "• " + item.text).join("\n"),
     }));
