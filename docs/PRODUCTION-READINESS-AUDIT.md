@@ -29,8 +29,8 @@ These controls reduce risk but do not prove that every authorization path is cor
 - Verify shared job records cannot be accessed across workspaces without membership.
 
 ### Authentication lifecycle
-- Email verification and password reset/recovery are not implemented.
-- Session listing/revocation UI, expiry cleanup, account recovery lifecycle, and reviewed session rotation are not complete.
+- Email verification and password-reset request/confirmation endpoints exist, but production SMTP delivery and full recovery lifecycle must be configured and tested.
+- Session listing/revocation UI exists; automated expiry cleanup and full session-lifecycle review remain outstanding.
 - MFA and independent auth/security review remain future controls depending on the threat model.
 
 ### Documents and storage
