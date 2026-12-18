@@ -15,6 +15,7 @@ export function canFillField(input: { label: string; type: string; disabled?: bo
   return input.label.trim().length > 0 &&
     !forbiddenTypes.has(type) &&
     !input.disabled &&
-    !input.readOnly &&\n    input.visible !== false &&
+    !input.readOnly &&
+    input.visible !== false &&
     ["text", "email", "tel", "url", "search", "textarea"].includes(type);
 }
