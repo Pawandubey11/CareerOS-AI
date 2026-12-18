@@ -10,11 +10,11 @@ export type ApprovedField = z.infer<typeof approvedFieldSchema>;
 const forbiddenTypes = new Set(["hidden", "password", "file", "submit", "button", "reset", "image", "checkbox", "radio"]);
 
 /** Match only explicitly approved labels to visible text-like fields. */
-export function canFillField(input: { label: string; type: string; disabled?: boolean; readOnly?: boolean }): boolean {
+export function canFillField(input: { label: string; type: string; disabled?: boolean; readOnly?: boolean; visible?: boolean }): boolean {
   const type = input.type.toLowerCase();
   return input.label.trim().length > 0 &&
     !forbiddenTypes.has(type) &&
     !input.disabled &&
-    !input.readOnly &&
+    !input.readOnly &&\n    input.visible !== false &&
     ["text", "email", "tel", "url", "search", "textarea"].includes(type);
 }
