@@ -35,4 +35,4 @@ This document records the four-repository synthesis and the single canonical imp
 
 ## Known gap
 
-The current build contains the shared domain engines and preview APIs. It is not yet the full product: secure authentication/authorization, persistent CRUD UI, real job-source connectors, document generation, queue workers, and end-to-end tests remain to be built.
+The current build includes authenticated job-source adapters (Greenhouse, Lever, Ashby, Remote OK and Arbeitnow), private career workspace CRUD, application/interview tracking, iCalendar export, session revocation, document exports, and operator-run database backup/restore scripts. It is still not the full product: email verification, password recovery, MFA, Gmail/Google Calendar OAuth sync, an MCP server, hosted browser sessions with in-app field approval, advanced resume themes, background scheduling, off-site encrypted backups, and broad end-to-end/security testing remain outstanding.
