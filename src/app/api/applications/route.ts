@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { hasValidRequestOrigin, isJsonRequest, readJsonBody } from "@/lib/auth/request";
 
 const schema = z.object({
+  jobId: z.string().min(1).max(100).optional(),
   company: z.string().trim().min(1).max(160),
   roleTitle: z.string().trim().min(1).max(180),
   jobUrl: z.string().trim().url().max(2048).optional(),
