@@ -30,9 +30,18 @@ export async function GET(request: Request) {
     access_type: "offline",
     prompt: "consent",
     state,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
   }).toString();
   const response = NextResponse.redirect(authorize);
-  response.cookies.set("careeros_google_oauth_verifier", verifier, {\n    httpOnly: true,\n    secure: process.env.NODE_ENV === "production",\n    sameSite: "lax",\n    path: "/api/integrations/google",\n    maxAge: 600,\n  });\n  response.cookies.set("careeros_google_oauth_state", state, {
+  response.cookies.set("careeros_google_oauth_verifier", verifier, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/api/integrations/google",
+    maxAge: 600,
+  });
+  response.cookies.set("careeros_google_oauth_state", state, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
