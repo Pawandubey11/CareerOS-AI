@@ -1,4 +1,5 @@
-import { getCurrentUser } from "@/lib/auth/session";\nimport { prisma } from "@/lib/prisma";\nimport { createAiProvider } from "@/lib/ai/provider";\nimport { generateAiResumeDraft } from "@/lib/resume/ai-tailor";
+import { getCurrentUser } from "@/lib/auth/session";
+import { prisma } from "@/lib/prisma";\nimport { createAiProvider } from "@/lib/ai/provider";\nimport { generateAiResumeDraft } from "@/lib/resume/ai-tailor";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { buildTailoringPlan, resumeReviewReadiness } from "@/lib/resume/tailor";
@@ -20,6 +21,7 @@ const schema = z.object({
     atsReviewed: z.boolean(),
     candidateApproved: z.boolean(),
   }).strict().optional(),
+  aiConsent: z.boolean().default(false),
 }).strict();
 
 export async function POST(request: Request) {
