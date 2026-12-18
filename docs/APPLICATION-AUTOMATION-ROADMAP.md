@@ -29,7 +29,7 @@ CareerOS contains discovery adapters for Greenhouse, Lever, Ashby, Remote OK and
 
 - `/integrations` connects Google via OAuth Authorization Code + PKCE.
 - Access/refresh tokens are encrypted with AES-256-GCM before database storage.
-- Gmail integration reads recent message metadata/snippets and locally classifies likely application/interview messages; it does not send email or create drafts.
+- Gmail integration reads recent message metadata/snippets, locally classifies likely application/interview messages, and can create plain-text drafts. It has no send endpoint.
 - Calendar integration reads upcoming primary-calendar events and creates an event only after the signed-in user submits the event form.
 - See `docs/GOOGLE-INTEGRATION-SETUP.md` for Google Cloud configuration and required environment variables.
 
@@ -49,7 +49,7 @@ The pipeline automates discovery, normalization, enrichment, scoring, document p
 1. Configure GitHub Actions secrets and verify the scheduled worker against the deployed app; add monitoring/alerting for missed runs and repeated failures.
 2. Build the full candidate-facing ranked job feed and one-click create-application UI around batch discovery and match assessments.
 3. Add browser field mapping to the web UI (the current fill helper is local CLI-based).
-4. Add Gmail thread-to-application linking and candidate-reviewed reply drafts; Gmail sending remains disabled.
+4. Add Gmail thread-to-application linking and reply-draft generation from selected messages; Gmail sending remains disabled.
 5. Add Google Calendar event linking to CareerOS interviews and two-way sync/conflict handling.
 6. Add comprehensive E2E tests, tenant-isolation audit, production deployment configuration and operational runbooks.
 
