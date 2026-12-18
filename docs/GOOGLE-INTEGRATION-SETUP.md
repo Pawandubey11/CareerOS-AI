@@ -26,7 +26,7 @@ Generate a key with `openssl rand -hex 32`. Never commit secrets or expose them 
 - OAuth state is random, short-lived and stored in an HttpOnly SameSite cookie.
 - Access and refresh tokens are encrypted with AES-256-GCM before database storage.
 - Gmail endpoint reads recent message metadata/snippets and locally classifies likely application/interview messages. The draft endpoint creates a plain-text Gmail draft only; CareerOS has no send endpoint and never sends the message. The compose scope is broader than draft creation alone, so users must review the OAuth consent carefully.
-- Calendar endpoint reads upcoming primary-calendar events and can create a user-requested event.
+- Calendar endpoint reads upcoming primary-calendar events and can create a user-requested event. The application tracker can also add the next upcoming interview to Google Calendar and store the returned event ID/URL on that interview.
 - Token refresh uses the stored encrypted refresh token.
 
 ## Operational cautions
