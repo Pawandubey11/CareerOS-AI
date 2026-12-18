@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 
@@ -13,6 +13,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: false, error: "Configure GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET first." }, { status: 503 });
   }
   const state = randomBytes(32).toString("base64url");
+  const verifier = randomBytes(48).toString("base64url");
+  const challenge = createHash("sha256").update(verifier).digest("base64url");
   const authorize = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   authorize.search = new URLSearchParams({
     client_id: clientId,
@@ -30,7 +32,7 @@ export async function GET(request: Request) {
     state,
   }).toString();
   const response = NextResponse.redirect(authorize);
-  response.cookies.set("careeros_google_oauth_state", state, {
+  response.cookies.set("careeros_google_oauth_verifier", verifier, {\n    httpOnly: true,\n    secure: process.env.NODE_ENV === "production",\n    sameSite: "lax",\n    path: "/api/integrations/google",\n    maxAge: 600,\n  });\n  response.cookies.set("careeros_google_oauth_state", state, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
