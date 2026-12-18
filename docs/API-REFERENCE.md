@@ -12,7 +12,7 @@ The API includes authenticated workspace operations and stateless analysis previ
 
 ## Job discovery and utilities
 - `GET /api/jobs/discover` — list saved jobs in the signed-in user's first workspace, including extracted requirements.
-- `POST /api/jobs/discover` — discover and persist jobs from a public Greenhouse, Lever or Ashby board. JSON: `{ "provider": "GREENHOUSE|LEVER|ASHBY", "board": "public-board-slug" }`. The route accepts a slug rather than an arbitrary URL and upserts provider IDs.
+- `POST /api/jobs/discover` — discover and persist jobs from a public Greenhouse, Lever or Ashby board, or the public Remote OK and Arbeitnow feeds. JSON: `{ "provider": "GREENHOUSE|LEVER|ASHBY|REMOTEOK|ARBEITNOW", "board?": "public-board-slug" }`. Company ATS sources require a slug; global feeds do not. The route never fetches a user-supplied URL and upserts provider IDs.
 - Enrichment is deterministic and advisory: HTML cleanup, skill/experience/education phrase extraction, remote-language and employment-type hints. It does not infer candidate qualifications or salary.
 
 - `POST /api/jobs/deduplicate` — accepts up to 500 job records and returns conservative duplicate groups.
@@ -56,7 +56,7 @@ These endpoints now require an authenticated session and return HTTP 401 otherwi
 - `POST /api/jobs/inspect`
 - `POST /api/match/preview`
 
-Authentication is an initial security layer, not a complete production security certification. Password reset, verified email, per-IP abuse controls, full authorization on future persisted data operations, session management UI, and independent security review remain outstanding.
+Authentication is an initial security layer, not a complete production security certification. Email verification, password recovery, MFA, stronger distributed per-IP abuse controls, and independent security review remain outstanding.
 
 
 ## Candidate workspace APIs
@@ -123,3 +123,28 @@ Downloads the original uploaded file only when the document belongs to the curre
 Generates a PDF or DOCX file from an owned text draft. It does not convert an uploaded binary file. Exports are private/no-store and are not persisted.
 
 Configure `OBJECT_STORAGE_ENDPOINT`, `OBJECT_STORAGE_REGION`, `OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_ACCESS_KEY`, and `OBJECT_STORAGE_SECRET_KEY` as server-side secrets. Use HTTPS in production, private bucket policies, encryption, lifecycle/retention rules, and least-privilege credentials. Object storage is not provisioned by this repository. Deletion removes the database record and attempts object cleanup; monitor `storageCleanupPending` responses and configure lifecycle cleanup for orphaned objects.
+
+
+## Career workspace APIs
+
+### `GET/POST /api/workspace/:resource`
+Supported resources are `contacts`, `tasks`, `notes`, and `stories`. Every operation is scoped to the signed-in user. POST creates a contact, task, note, or STAR interview story with resource-specific validation and bounded text fields.
+
+### `PATCH/DELETE /api/workspace/:resource/:id`
+Updates or deletes only an item owned by the current user. Task completion is represented by `completedAt`.
+
+## Calendar export
+
+### `GET /api/calendar`
+Returns an authenticated, private/no-store iCalendar file containing scheduled interviews and incomplete tasks with due dates. Import the downloaded `.ics` file into a calendar client. This is a one-way export, not live Google Calendar synchronization.
+
+## Session management
+
+### `GET /api/auth/sessions`
+Lists the signed-in user's active sessions with creation/expiry times and marks the current session. Session secrets are never returned.
+
+### `DELETE /api/auth/sessions`
+Revokes the current session.
+
+### `DELETE /api/auth/sessions/:id`
+Revokes a session owned by the signed-in user.
