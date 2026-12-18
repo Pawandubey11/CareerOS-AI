@@ -247,7 +247,7 @@ model Interview {
   scheduledAt   DateTime?
   location      String?
   notes         String?
-  googleEventId String?
+  googleEventId String? @unique
   googleEventUrl String?
   createdAt     DateTime      @default(now())
   application   Application   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
