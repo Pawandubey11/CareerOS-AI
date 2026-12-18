@@ -17,7 +17,7 @@ const schemas:Record<Resource,z.ZodType>={
  notes:z.object({title:z.string().trim().min(1).max(200).optional(),content:z.string().min(1).max(20000).optional()}).strict().refine(x=>Object.keys(x).length>0),
  stories:z.object({title:z.string().trim().min(1).max(200).optional(),situation:z.string().min(1).max(5000).optional(),task:z.string().min(1).max(5000).optional(),action:z.string().min(1).max(8000).optional(),result:z.string().min(1).max(5000).optional(),skills:z.array(z.string().trim().min(1).max(80)).max(30).optional()}).strict().refine(x=>Object.keys(x).length>0)
 };
-function getResource(value:string):Resource|null{return value in model?value as Resource:null;}
+function getResource(value:string):Resource|null{return Object.hasOwn(model,value)?value as Resource:null;}
 
 export async function PATCH(request:Request,context:{params:Promise<{resource:string;id:string}>}){
  if(!hasValidRequestOrigin(request))return NextResponse.json({ok:false,error:"Invalid request origin."},{status:403});
