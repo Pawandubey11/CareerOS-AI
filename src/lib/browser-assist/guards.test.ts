@@ -13,5 +13,7 @@ describe("browser assist destination guards", () => {
     expect(() => validateEmployerUrl("https://127.0.0.1", new Set(["127.0.0.1"]))).toThrow(/private/);
     expect(isSafeBrowserRequest("http://169.254.169.254/latest/meta-data")).toBe(false);
     expect(isSafeBrowserRequest("https://localhost/admin")).toBe(false);
+    expect(isSafeBrowserRequest("https://cdn.example.net/app.js", allowed)).toBe(false);
+    expect(isSafeBrowserRequest("https://jobs.example.com/app.js", allowed)).toBe(true);
   });
 });
