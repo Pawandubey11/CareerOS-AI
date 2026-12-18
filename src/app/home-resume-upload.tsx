@@ -43,8 +43,10 @@ export function HomeResumeUpload({ signedIn }: { signedIn: boolean }) {
         body: JSON.stringify(fields),
       });
       const importResult = await imported.json();
-      if (!imported.ok) throw new Error(importResult.error || "Resume uploaded, but profile autofill could not finish.");
-      setStatus({ kind: "success", text: "Resume uploaded. We filled the recognizable profile fields. Opening your review screen…" });
+      const importNote = imported.ok
+        ? " Recognizable profile fields were imported for review."
+        : " Some fields could not be recognized automatically; you can still review and edit the extracted resume.";
+      setStatus({ kind: "success", text: "Resume uploaded." + importNote + " Opening your editor…" });
       window.setTimeout(() => router.push("/resume-builder?imported=1"), 700);
     } catch (error) {
       setStatus({ kind: "error", text: error instanceof Error ? error.message : "Could not upload this resume." });
