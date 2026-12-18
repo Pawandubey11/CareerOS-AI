@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { discoverAshby, discoverGreenhouse, discoverLever } from "./discovery";
+import { discoverArbeitnow, discoverAshby, discoverGreenhouse, discoverLever } from "./discovery";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -28,6 +28,16 @@ describe("public job-board connectors", () => {
   }),{status:200,headers:{"content-type":"application/json"}})));
   const jobs=await discoverAshby("acme");
   expect(jobs[0]).toMatchObject({externalId:"ashby-1",source:"ASHBY",title:"Data Engineer",location:"India"});
+ });
+
+ it("accepts Arbeitnow Unix timestamps and preserves company and apply URL", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+   data:[{slug:"frontend-role-1",title:"Frontend Engineer",company_name:"Acme Labs",description:"Build interfaces",url:"https://www.arbeitnow.com/jobs/companies/acme/frontend-role-1",remote:true,location:"Remote",created_at:1797544527,tags:["React"]}]
+  }),{status:200,headers:{"content-type":"application/json"}})));
+  const jobs=await discoverArbeitnow();
+  expect(jobs).toHaveLength(1);
+  expect(jobs[0]).toMatchObject({externalId:"frontend-role-1",source:"ARBEITNOW",company:"Acme Labs",title:"Frontend Engineer",location:"Remote",url:"https://www.arbeitnow.com/jobs/companies/acme/frontend-role-1"});
+  expect(jobs[0].postedAt?.toISOString()).toBe("2026-12-17T21:55:27.000Z");
  });
 
  it("rejects arbitrary URL input rather than fetching user-supplied destinations", async () => {

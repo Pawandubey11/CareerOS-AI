@@ -2,13 +2,13 @@
 
 **Repository:** Pawandubey11/CareerOS-AI  
 **Audit date:** 18 December 2026  
-**Scope:** static repository review and CI evidence. This is not a penetration test, live deployment verification, or independent security assessment.
+**Scope:** repository review and local CI-equivalent checks on the feature branch. This is not a penetration test, authenticated live workflow test, or independent security assessment.
 
 ## Verified CI evidence
 
 GitHub Actions run 178 on commit `b2b136f9fece86c5b9f8dede0510f655e1e1fb0c` completed successfully. Dependency installation, Prisma validation and client generation, PostgreSQL migration deployment, TypeScript typecheck, Vitest, ESLint, Next.js production build, and cleanup all passed.
 
-This run predates the subsequent production-header, database-readiness, and runbook commits. Those newer commits require their own CI run before their code changes can be considered CI-verified.
+A fresh local verification on feature commit `6e913d7a04ab634cad79d91f7497225568a72830` passed TypeScript typecheck, ESLint, all 86 Vitest tests (30 files), and the Next.js production build. This is not a GitHub Actions run or a live authenticated E2E test.
 
 ## Implemented security controls observed in the repository
 
@@ -29,21 +29,24 @@ These controls reduce risk but do not prove that every authorization path is cor
 - Verify shared job records cannot be accessed across workspaces without membership.
 
 ### Authentication lifecycle
-- Email verification and password reset/recovery are not implemented.
-- Session listing/revocation UI, expiry cleanup, account recovery lifecycle, and reviewed session rotation are not complete.
+- Email verification and password-reset request/confirmation endpoints exist, but production SMTP delivery and full recovery lifecycle must be configured and tested.
+- Session listing/revocation UI exists; automated expiry cleanup and full session-lifecycle review remain outstanding.
 - MFA and independent auth/security review remain future controls depending on the threat model.
 
 ### Documents and storage
-- Authenticated PDF/DOCX uploads now enforce a 5 MB file cap, content-length precheck, file signature detection, bounded DOCX ZIP entry/uncompressed-size checks, per-user random object keys, and private S3-compatible storage adapter. Owner-authorized original-file download and text-draft PDF/DOCX export routes are implemented. UI controls and API documentation are present. These changes require a fresh green CI run and configured private object storage before use.
-- Do not store real resumes or identity documents in this build.
+- Authenticated PDF/DOCX resume import now enforces a 5 MB cap, content-length precheck, signature detection, bounded DOCX archive validation, and PDF page limits. PDF.js/yauzl extract selectable text; OCR is not available. The original binary is discarded after extraction, and only extracted text is stored in the user's CareerDocument record.
+- Resume Studio loads saved resume text, best-effort maps contact/summary/skills/experience/education/projects/certifications/achievements/languages into editable fields, exports PDF/DOCX, and can import fields into candidate facts marked `verified: false`.
+- `/api/jobs/:id/resume-analysis` compares the latest saved resume text against a workspace-owned job description. Job cards now expose profile match details, job-specific ATS diagnostics, and a direct employer-site apply link. The ATS score is advisory text analysis, not an employer ATS score.
+- Original binary storage/download is not part of the current upload path. No private object-storage bucket or malware-scanning service is configured for this workflow. Do not imply that uploaded source files are retained or scanned.
 
 ### Production operations
-- No staging or production environment has been provisioned or verified in this repository.
+- No authenticated staging or production environment has been end-to-end verified for resume upload, profile import, job-specific ATS, application preparation and employer handoff.
 - No external email provider, private object storage, managed Redis worker, monitoring/alerting provider, backup service, or successful restore drill is evidenced.
 - Secrets, TLS, private networking, migration permissions, rollback, retention, and incident response must be configured and tested in owner-controlled infrastructure.
 
 ### Quality and assurance
-- PostgreSQL CI is green for run 178, but the newest commits need a fresh green run.
+- The feature branch passed local typecheck, lint, 86 tests and production build. GitHub Actions CI and authenticated PostgreSQL E2E evidence on the latest commit are still required.
+- `npm audit --omit=dev` reports 7 production dependency advisories (6 high, 1 moderate). Several require major-version upgrades (notably Prisma/Next/Nodemailer); do not claim the dependency tree is clean.
 - End-to-end tests, accessibility audit, representative load tests, dependency/license assessment, and independent penetration test are not evidenced.
 - Matching quality has only a synthetic benchmark; it is not a validated real-world accuracy claim.
 

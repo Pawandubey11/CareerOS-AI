@@ -12,6 +12,18 @@ const schema=z.object({
 }).strict().refine(data=>Object.keys(data).length>0,"At least one field is required.");
 type Context={params:Promise<{id:string}>};
 
+export async function GET(_request:Request,context:Context){
+  const user=await getCurrentUser();
+  if(!user)return NextResponse.json({ok:false,error:"Authentication required."},{status:401});
+  const {id}=await context.params;
+  const document=await prisma.careerDocument.findFirst({
+    where:{id,userId:user.id},
+    select:{id:true,kind:true,title:true,contentText:true,mimeType:true,version:true,createdAt:true,updatedAt:true},
+  });
+  if(!document)return NextResponse.json({ok:false,error:"Document not found."},{status:404});
+  return NextResponse.json({ok:true,document});
+}
+
 export async function PATCH(request:Request,context:Context){
   if(!hasValidRequestOrigin(request))return NextResponse.json({ok:false,error:"Invalid request origin."},{status:403});
   if(!isJsonRequest(request))return NextResponse.json({ok:false,error:"JSON request required."},{status:415});

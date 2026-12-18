@@ -1,0 +1,32 @@
+name: Scheduled job discovery
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-job-discovery
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Validate worker configuration
+        env:
+          APP_URL: ${{ secrets.CAREEROS_APP_URL }}
+          WORKER_SECRET: ${{ secrets.AUTOMATION_WORKER_SECRET }}
+        run: |
+          test -n "$APP_URL" || (echo "CAREEROS_APP_URL secret is required" && exit 1)
+          test -n "$WORKER_SECRET" || (echo "AUTOMATION_WORKER_SECRET secret is required" && exit 1)
+      - name: Discover saved job sources
+        env:
+          APP_URL: ${{ secrets.CAREEROS_APP_URL }}
+          WORKER_SECRET: ${{ secrets.AUTOMATION_WORKER_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error             --max-time 360             --retry 2 --retry-delay 5             -X POST "${APP_URL%/}/api/internal/automation/discover"             -H "Authorization: Bearer $WORKER_SECRET"             -H "Accept: application/json"

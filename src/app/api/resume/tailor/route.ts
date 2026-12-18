@@ -1,4 +1,7 @@
 import { getCurrentUser } from "@/lib/auth/session";
+import { prisma } from "@/lib/prisma";
+import { createAiProvider } from "@/lib/ai/provider";
+import { generateAiResumeDraft } from "@/lib/resume/ai-tailor";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { buildTailoringPlan, resumeReviewReadiness } from "@/lib/resume/tailor";
@@ -20,6 +23,7 @@ const schema = z.object({
     atsReviewed: z.boolean(),
     candidateApproved: z.boolean(),
   }).strict().optional(),
+  aiConsent: z.boolean().default(false),
 }).strict();
 
 export async function POST(request: Request) {
@@ -36,12 +40,39 @@ export async function POST(request: Request) {
   if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   try {
     const input = schema.parse(body.value);
-    const plan = buildTailoringPlan(input);
+    const storedFacts = await prisma.candidateFact.findMany({
+      where: { userId: user.id, verified: true },
+      orderBy: { updatedAt: "desc" },
+      take: 200,
+      select: { id: true, category: true, value: true, verified: true, sourceLabel: true },
+    });
+    const verifiedFacts = storedFacts.map((fact) => ({
+      id: fact.id, category: fact.category,
+      value: typeof fact.value === "string" ? fact.value : JSON.stringify(fact.value),
+      verified: fact.verified, sourceLabel: fact.sourceLabel ?? undefined,
+    }));
+    const plan = buildTailoringPlan({ ...input, facts: verifiedFacts });
+    let aiDraft = null;
+    if (input.aiConsent) {
+      const provider = createAiProvider();
+      if (!provider) return NextResponse.json({ ok: false, error: "Configure an AI provider before requesting AI tailoring." }, { status: 503 });
+      aiDraft = await generateAiResumeDraft({
+        provider,
+        targetRole: input.targetRole,
+        jobDescription: input.jobDescription,
+        facts: verifiedFacts,
+      });
+    }
     return NextResponse.json({
       ok: true,
       plan,
+      aiDraft,
+      aiGenerated: Boolean(aiDraft),
       readiness: input.review ? resumeReviewReadiness(input.review) : null,
-      note: "This is a local evidence-prioritization draft. Review all content; no document is submitted or exported.",
+      note: input.aiConsent
+        ? "AI received verified candidate facts and the selected job description. Check every cited claim before using it; no application is submitted."
+        : "Local evidence-prioritization uses only facts marked verified in your account. Client-supplied facts are ignored; no external AI provider is contacted.",
+      verifiedFactsUsed: verifiedFacts.length,
     });
   } catch (error) {
     if (error instanceof z.ZodError) {

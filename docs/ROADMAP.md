@@ -36,7 +36,10 @@ Status definitions:
 - Greenhouse, Lever and Ashby public board discovery adapters.
 - Conservative job URL normalization and duplicate grouping.
 - Job-posting safety inspection for suspicious instructions, data requests, credential requests and payment pressure.
-- Resume ATS text diagnostics and optional advisory keyword coverage.
+- Resume ATS text diagnostics and optional advisory keyword coverage, including a job-specific endpoint that compares the latest saved resume text with the selected job description.
+- PDF/DOCX resume text extraction with file-signature checks, bounded DOCX archive validation, PDF page limits, and explicit scanned-PDF/OCR limitation.
+- Best-effort extraction of contact details and common resume sections into editable Resume Studio fields; the original uploaded binary is discarded after text extraction.
+- Resume Studio base-resume editing, PDF/DOCX export, saved-document loading, and unverified candidate-fact import with a review-before-verification gate.
 - Resume claim audit against candidate fact IDs, including numeric/date checks and lexical-overlap warnings.
 - Verified-fact resume draft structure and job-specific fact-prioritization/tailoring plan.
 - Application status transition rules, board grouping and imported-event reconciliation with duplicate/conflict reporting.
@@ -48,19 +51,19 @@ Status definitions:
 - Setup docs, integration analysis, third-party notices, CLI docs and API reference.
 
 ### Foundation only — not yet a complete user-facing workflow
-- Authentication fields and workspace membership data model exist, but secure sign-up/sign-in/session handling and authorization enforcement are not complete.
-- Candidate facts and job/application/document models exist, but full authenticated CRUD pages and persistence flows are not complete.
+- Secure sign-up/sign-in, scrypt password hashing, database-backed sessions, email verification/password-reset endpoints and session listing/revocation exist. MFA, independent security review, complete route-by-route authorization verification and authenticated cross-user E2E tests remain outstanding.
+- Candidate facts, job, application, document, interview and career-workspace CRUD flows have authenticated pages and persistence. Remaining work is broader cross-user integration testing and a full product-level E2E pass.
 - AI adapter exists, but provider management, secure credential vault, usage controls and production-safe generation workflows need work.
 - Job discovery connectors exist, but scheduled ingestion, refresh, source-health tracking and a user-facing connector manager are incomplete.
 - Application reconciliation is currently a pure preview/domain operation; a database transaction service and authenticated API integration are still required.
-- Resume tailoring creates a fact-prioritization plan, not a polished PDF/DOCX resume export.
+- Resume Studio supports editable base-resume sections, PDF/DOCX export, AI suggestions sourced from verified facts, and saving a separate role-specific resume document without overwriting the base. Full side-by-side version comparison, per-job version linking and a richer review/audit history remain.
 - Browser assistance is a planned controlled workflow, not an implemented autonomous browser agent.
 
 ### Not yet implemented / production gaps
 - Complete secure authentication, password/session lifecycle, email verification and account recovery.
 - Per-user/per-workspace authorization checks on every read and write.
 - Persistent application services and API routes for candidate profile, jobs, documents, interviews and application CRUD.
-- Secure resume upload, malware/type validation, private object storage, parsing and export to PDF/DOCX.
+- OCR for scanned/image-only resumes, binary-original retention in private object storage, malware scanning, robust layout-aware parsing, and a polished multi-template visual editor. Current import validates file signatures and DOCX structure, extracts selectable text, saves only extracted text, and discards the source binary.
 - Full AI drafting/review loop with structured schemas, provider retries, budgets, redaction and audit trail.
 - Background workers, scheduling, retries, dead-letter handling and job freshness monitoring.
 - More job-source connectors and employer/source reliability controls.
@@ -109,8 +112,8 @@ Exit criteria: candidate can manage profile, saved jobs, applications and interv
 
 ### Phase 3 — Resume studio and document pipeline
 Priority: P1.
-1. Secure upload and parse PDF/DOCX/TXT into normalized text while preserving source file privately.
-2. Map parsed statements to candidate facts; require candidate confirmation before marking facts verified.
+1. Import text-based PDF/DOCX into normalized text. Current flow deliberately discards the source binary after extraction; add private original-file storage and malware scanning only with configured infrastructure and tested retention controls.
+2. Map recognizable parsed fields into editable sections and import candidate facts as unverified; require candidate review before marking facts verified.
 3. Create structured resume sections and versions.
 4. Add AI tailoring using only verified facts, with every generated claim linked to evidence IDs.
 5. Run factuality audit and ATS diagnostics after every draft; require human review of warnings.

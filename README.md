@@ -1,83 +1,262 @@
 # CareerOS AI
 
-An India-first career intelligence workspace that combines the strongest product patterns from four reviewed open-source projects into one modular application.
+> An India-first career workspace for job discovery, evidence-based matching, resume preparation, and candidate-controlled application workflows.
 
-## What is implemented
+**Project status: feature-complete foundation; deployment and production validation are still pending.** The feature branch builds and passes CI, but this is not yet a verified live service. See [what works vs. what remains](#implementation-and-release-status).
 
-### Application foundation
-- Next.js App Router, TypeScript, Tailwind CSS
-- PostgreSQL + Prisma domain model for users, workspaces, candidate facts, jobs, requirements, matches, documents, applications, interviews, AI usage, background tasks, and audit events
-- Docker Compose PostgreSQL service
-- GitHub Actions CI workflow
+## Product overview
 
-### Integrated career engines
-- **Job matching:** unified explainable scoring with skill alias normalization, must-have caps, experience range, seniority, location compatibility, confidence and evidence reporting.
-- **Job URL normalization:** conservative canonicalization that removes known tracking parameters but retains functional requisition parameters.
-- **Job deduplication:** groups by canonical posting URL, requisition ID, or conservative company/title/location identity.
-- **Posting trust inspection:** flags instruction-like content, requests for personal data, payment pressure, and credential requests.
-- **Resume intelligence:** weighted ATS diagnostics, advisory job-phrase coverage, hidden-character/placeholder checks, and candidate-evidence claim auditing that flags unsupported metrics.
-- **Application lifecycle:** validated status transitions, user-scoped persistent application CRUD, transactional status history, and an application tracker UI.
-- **AI provider adapter:** server-side OpenAI-compatible provider with response validation and HTTPS checks.
-- **Job discovery:** public Greenhouse, Lever and Ashby board connectors, followed by normalization and deduplication.
-- **Pipeline orchestration:** composable discovery → normalize → deduplicate → assess → tailor → verify → export stages.
-- **Interactive tools:** `/match` for role-fit preview, `/tools` for ATS and posting checks, `/profile` for candidate facts, `/applications` for application tracking, `/interviews` for interview planning, and `/documents` for private text-based resume drafts.
-- **Authentication foundation:** signup/login/logout, hashed sessions in HttpOnly cookies, email-keyed rate limits, optional trusted-proxy IP throttling, strict same-origin mutation checks, and protected analysis/profile/application/interview APIs.
-- **Local CLI:** ATS analysis, job-posting inspection and match scoring without uploading candidate files.
+CareerOS AI brings a candidate's verified career facts, job opportunities, resume documents, application progress, interview planning, and career workspace into one Next.js application.
 
-## Four-repository synthesis
+The guiding principle is **review-first automation**: the system can discover opportunities and prepare application materials, but the candidate reviews facts, eligibility, answers, declarations, and attachments before any employer-facing submission.
 
-See [the integration map](docs/architecture-integration.md) and [third-party review](THIRD_PARTY_NOTICES.md).
+### Main capabilities
 
-- ApplyPilot: pipeline stages, provider abstraction, profile-driven checks.
-- Dossier: candidate/profile/job/application/document domain model.
-- Career Ops: URL identity, conservative deduplication, ATS structure and factuality validation.
-- AI Job Search: source-of-truth facts, guarded posting handling, human-review workflow.
+| Area | Current implementation |
+|---|---|
+| Career profile | User accounts, verified candidate facts, profile and workspace data |
+| Job discovery | Greenhouse, Lever, Ashby, Remote OK, and Arbeitnow adapters; batch discovery and saved source subscriptions |
+| Job intelligence | Structured extraction of skills, experience, education, responsibilities, qualifications, benefits, and explicitly stated salary |
+| Matching | Explainable match assessment based on verified candidate facts |
+| Application tracking | User-owned applications, status history, interview planning, and application tracker |
+| Application preparation | Idempotent background queue that creates evidence-based resume plans, cover-letter briefs, and review checklists |
+| Resume studio | Six themes (Modern, Classic, Compact, Executive, Minimal, Creative), PDF/DOCX exports, opt-in AI tailoring |
+| Browser assistance | Local Playwright inspect/fill tools for explicitly approved visible text fields; separate candidate-confirmed final submit helper |
+| Gmail | OAuth connection, message metadata/snippet classification, and draft creation; no email-send feature |
+| Google Calendar | Upcoming event read, user-requested event creation, and interview-event linking |
+| Career workspace | Contacts, tasks, notes, and STAR interview stories |
+| Account security | Password/session foundations, email verification and password reset flows, security headers and rate limits |
 
-The implementation currently synthesizes audited methods and interfaces; it does not vendor complete upstream source files. No separately licensed employer-registry dataset was imported. See `THIRD_PARTY_NOTICES.md` for source attribution and integration notes.
+## Application architecture
 
-## Local setup
+The application is a Next.js App Router service. PostgreSQL is the system of record and Prisma is the ORM/migration layer. Scheduled GitHub Actions workflows call authenticated internal API routes; the application worker stores its work in the PostgreSQL-backed `BackgroundTask` table.
 
-Requirements: Node.js 22+, npm, Docker Desktop (or PostgreSQL 15+).
+```mermaid
+flowchart TB
+  Candidate[Candidate / Browser] --> Next[Next.js App Router]
+  Next --> Auth[Authentication + Authorization]
+  Next --> API[Application API Routes]
+  API --> Prisma[Prisma Client]
+  Prisma --> DB[(PostgreSQL)]
+  API --> AI[AI Provider Adapter]
+  API --> Google[Google OAuth APIs]
+  API --> Jobs[Job Source Adapters]
+  Jobs --> Boards[Greenhouse / Lever / Ashby]
+  Jobs --> Feeds[Remote OK / Arbeitnow]
+  Scheduler[GitHub Actions Schedules] --> Discover[Internal Discovery Route]
+  Scheduler --> Worker[Internal Application Worker Route]
+  Discover --> Jobs
+  Discover --> Prisma
+  Worker --> Prisma
+  Worker --> Packets[Evidence-based Preparation Packet]
+  Packets --> DB
+```
 
-1. Copy `.env.example` to `.env`.
-2. Start PostgreSQL: `docker compose up -d postgres`.
-3. Install packages: `npm install`.
-4. Generate Prisma client: `npm run db:generate`.
-5. Apply the committed migrations to a fresh database: `npm run db:deploy`.
-6. Start development server: `npm run dev`.
+### Technology stack
 
-Open http://localhost:3000.
+- **Web:** Next.js 15, React 19, TypeScript, Tailwind CSS
+- **Data:** PostgreSQL, Prisma ORM 6
+- **Validation and tests:** Zod, Vitest, TypeScript, ESLint
+- **Automation:** GitHub Actions, protected Next.js internal routes, PostgreSQL background-task queue
+- **Browser helper:** Playwright CLI (local machine only)
+- **Integrations:** Google OAuth, Gmail API, Google Calendar API
+- **Document generation:** PDFKit and DOCX tooling
 
-## Local CLI
+## How the main workflows operate
 
-See [CLI usage](docs/CLI.md). Examples: `npm run careeros -- ats ./resume.txt`, `npm run careeros -- inspect-job ./posting.txt`, and `npm run careeros -- match ./profile.json ./job.json`.
+### 1. Job discovery and matching
 
-## Authenticated workspace APIs
+```mermaid
+flowchart LR
+  A[Saved source subscriptions] --> B[Scheduled discovery]
+  B --> C[Fetch job boards and public feeds]
+  C --> D[Normalize and deduplicate]
+  D --> E[Extract structured job details]
+  E --> F[Persist jobs with Prisma]
+  F --> G[Compare against verified candidate facts]
+  G --> H[Explainable match assessment]
+  H --> I[Candidate reviews jobs]
+```
 
-- `GET/PATCH /api/profile`
-- `GET/POST /api/facts` and `PATCH/DELETE /api/facts/:id`
-- `GET/POST /api/applications` and `PATCH/DELETE /api/applications/:id`\n- `GET/POST /api/documents` and `PATCH/DELETE /api/documents/:id`
-- Auth: `/api/auth/signup`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`
+Discovery is scheduled every six hours by `.github/workflows/job-discovery.yml`. It supports up to ten sources in a batch. The matching result is advisory and must not be treated as a hiring prediction.
 
-See `docs/API-REFERENCE.md` and `docs/AUTH-IMPLEMENTATION.md`.
+### 2. Application preparation
 
-## Preview APIs
+```mermaid
+sequenceDiagram
+  actor Candidate
+  participant UI as CareerOS UI
+  participant API as Application API
+  participant DB as PostgreSQL
+  participant GH as GitHub Actions
+  participant Worker as Internal Worker
+  Candidate->>UI: Request preparation for an owned application
+  UI->>API: Authenticated queue request
+  API->>DB: Create idempotent PENDING task
+  GH->>Worker: Scheduled authenticated request (every 5 minutes)
+  Worker->>DB: Atomically claim eligible task
+  Worker->>DB: Load application and verified facts
+  Worker->>Worker: Build resume plan, cover-letter brief, checklist
+  Worker->>DB: Store result and mark task COMPLETED
+  UI->>API: Read task status and result
+  API-->>Candidate: Preparation packet for review
+```
 
-- `POST /api/match/preview`
-- `POST /api/jobs/deduplicate`
-- `POST /api/jobs/inspect`
-- `POST /api/resume/check`
-- `POST /api/resume/ats-check`
-- `GET /api/health`
+The worker has bounded retries and task idempotency. A scheduled workflow in a feature branch does **not** run on the default branch until the change is merged. Live execution also requires a deployed app and GitHub repository secrets.
 
-These preview endpoints are stateless and do not save personal information. The ATS engine scores pasted text only; it cannot inspect original PDF/DOCX layout or guarantee any employer ATS result. Keyword coverage is advisory and never changes the structural score. See `docs/BEST-OF-FOUR-ATS.md` and `docs/BEST-OF-FOUR-MATCHING.md`.
+### 3. Candidate-controlled browser assistance
 
-## Important limitations
+The local Playwright scripts can inspect a page and, in a separate mode, fill only explicitly approved visible text fields on exact allowlisted HTTPS hosts. A separate final-submit helper requires a deliberate confirmation phrase and validation checks. It does not bypass CAPTCHA or anti-bot controls, and it does not silently mark an application as submitted. Review the full guide in [Browser-assisted applications](docs/BROWSER-ASSISTED-APPLICATIONS.md).
 
-This is an active foundation build, not production-ready software. Authentication and basic profile/fact/application CRUD now exist, but password recovery, email verification, robust CSRF, full tenant-isolation audit, interview reminders/notifications, job-source connector management UI, secure resume file storage and PDF/DOCX import/export, queue workers, broader end-to-end tests, and production deployment configuration remain unfinished. CI validates and applies the committed migrations against a disposable PostgreSQL database; production migrations still require a reviewed backup and deployment plan.
+### 4. Google integrations
 
-Do not deploy with real candidate data until remaining authorization checks, account recovery, CSRF/rate-limit controls, secure document storage, database operations, and an independent security review are complete. AI output must be validated and grounded in candidate facts. Job descriptions are untrusted input. External applications must remain user-approved.
+Google OAuth uses Authorization Code + PKCE and encrypted token storage. Gmail access is limited to reading message metadata/snippets and creating drafts; CareerOS does not send mail. Calendar support reads upcoming events and creates events requested by the user. Full two-way synchronization and conflict resolution are not implemented. See [Google integration setup](docs/GOOGLE-INTEGRATION-SETUP.md).
+
+## Implementation and release status
+
+The latest recorded feature-branch CI run is **50196671147** and passed the following checks:
+
+- Prisma schema validation and Prisma Client generation
+- Prisma migration deployment against a disposable PostgreSQL database
+- TypeScript typecheck
+- Vitest test suite
+- ESLint
+- Next.js production build
+
+This verifies the tested commit in CI; it does **not** prove that production credentials, a hosted database, OAuth callbacks, scheduled workflows, or a deployed application are working.
+
+| Capability | Code status | Live/production status |
+|---|---|---|
+| Core Next.js app and Prisma schema | Implemented; CI build passed | Not yet verified on Vercel |
+| Job discovery and structured enrichment | Implemented | Scheduled execution not verified |
+| Application preparation queue and worker | Implemented | Live queue-to-worker run not verified |
+| Resume themes and exports | Implemented | Production file/storage configuration not verified |
+| Google OAuth, Gmail drafts, Calendar read/create | Implemented | Requires Google project setup and end-to-end validation |
+| Local browser assistance | Implemented | Runs locally; not a hosted browser |
+| PostgreSQL migrations | CI migration run passed | Production database migrations not applied/verified |
+| Security and production readiness | Partial | Independent security and tenant-isolation review still required |
+
+### Known gaps before production use
+
+- MFA is not implemented.
+- Full tenant-isolation and authorization audit, broader security testing, and independent review remain necessary.
+- Production monitoring, alerting, and operational runbooks are not complete.
+- Production document storage, malware-scanning service, and off-site encrypted automated backups require infrastructure configuration and validation.
+- Full end-to-end tests across signup, profile, discovery, queue, document exports, and Google integrations are still needed.
+- Gmail sending, full two-way Calendar sync, and hosted browser sessions are not implemented.
+- Queue and discovery schedules require merged workflows, configured secrets, and a reachable deployed application.
+- No live deployment or production database connection has been verified yet.
+
+**Do not use real candidate data in production until the remaining security, authorization, storage, backup, and operational checks have been completed.** Use synthetic test accounts and test job records during deployment validation.
+
+## Local development
+
+### Requirements
+
+- Node.js 22 or later
+- npm
+- Docker Desktop, or PostgreSQL 15+
+- Git
+
+### Setup
+
+1. Clone the repository and switch to the branch you want to test.
+2. Copy `.env.example` to `.env` and fill in local values.
+3. Start PostgreSQL: `docker compose up -d postgres`.
+4. Install dependencies: `npm install`.
+5. Generate Prisma Client: `npm run db:generate`.
+6. Apply migrations: `npm run db:deploy`.
+7. Start the development server: `npm run dev`.
+8. Open `http://localhost:3000`.
+
+Useful commands:
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start local development server |
+| `npm run build` | Generate Prisma Client and build Next.js |
+| `npm run start` | Start the production build locally |
+| `npm run lint` | Run ESLint |
+| `npm run typecheck` | Run TypeScript checks |
+| `npm test` | Run Vitest |
+| `npm run db:generate` | Generate Prisma Client |
+| `npm run db:deploy` | Apply committed migrations |
+| `npm run db:studio` | Open Prisma Studio |
+
+## Deploying to Vercel
+
+The recommended hosting layout is **Vercel for the Next.js web app + managed PostgreSQL (for example Neon) for the database**. Prisma connects to PostgreSQL through `DATABASE_URL`; Vercel itself is not the database.
+
+### Deployment sequence
+
+1. Review and merge the intended feature branch into the default branch only after PR review and CI are green. The repository currently has two open feature PRs; review overlap before merging both.
+2. Create a managed PostgreSQL database and a least-privilege application database role. Keep the connection string private.
+3. Import the GitHub repository into Vercel and select the correct production branch.
+4. Set the required environment variables in Vercel for the Production environment (and separate Preview/Development values where appropriate).
+5. Run the committed Prisma migrations against the production database using a controlled release step and the provider's direct (non-pooled) connection: `DATABASE_URL="$DIRECT_DATABASE_URL" npx prisma migrate deploy`. Take a backup first and confirm the target database. The Vercel app keeps its pooled connection in `DATABASE_URL`; the migration job temporarily overrides it with the direct URL.
+6. Deploy the Next.js app. Confirm `/api/health`, authentication, database-backed reads/writes, and logs.
+7. Configure Google OAuth redirect URLs to the final production domain, enable Gmail and Calendar APIs, and complete consent-screen setup.
+8. Configure GitHub Actions repository secrets for the scheduled discovery and application worker. Enable schedules only after the app is deployed and secrets are in place.
+9. Run a synthetic end-to-end test: save a test job source, discover a test posting, create a test application, queue preparation, trigger/observe the worker, and verify the task reaches `COMPLETED` with a preparation packet.
+10. Capture real screenshots and short workflow recordings from the verified deployment, then add them under `docs/media/` and link them below. Do not add mock screenshots that imply the live system was tested.
+
+### Environment variables
+
+Use `.env.example` as the source of truth. At minimum, deployment planning must account for:
+
+- `DATABASE_URL` — PostgreSQL runtime connection string. Prefer the provider's pooled URL for Vercel serverless traffic when available.
+- `DIRECT_DATABASE_URL` — store the provider's direct (non-pooled) connection string in the deployment/release environment for migrations. The Prisma schema currently reads `DATABASE_URL`, so the migration command overrides it for that process: `DATABASE_URL="$DIRECT_DATABASE_URL" npx prisma migrate deploy`.
+- `AUTOMATION_WORKER_SECRET` — shared secret for protected internal automation calls.
+- `APP_ORIGIN` or `NEXT_PUBLIC_APP_URL` — canonical deployed app origin.
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` — Google OAuth configuration.
+- `OAUTH_TOKEN_ENCRYPTION_KEY` — 32-byte key encoded as 64 hexadecimal characters.
+- `BROWSER_ASSIST_ALLOWED_HOSTS` — exact allowlisted HTTPS hostnames for local browser assist, if that feature is used.
+
+Configure any additional variables documented in `.env.example` for email, AI provider, private object storage, and malware scanning. Never commit `.env`, production URLs containing credentials, OAuth secrets, database passwords, or encryption keys.
+
+### Prisma and PostgreSQL
+
+The Prisma datasource uses PostgreSQL and reads `DATABASE_URL`. After setting it in the deployment environment:
+
+- Generate the client during build (the package build script already runs `prisma generate`).
+- Apply migrations with `DATABASE_URL="$DIRECT_DATABASE_URL" npx prisma migrate deploy` as a deliberate release operation, not from an unreviewed preview build.
+- Use a pooled connection URL for serverless runtime traffic when recommended by the database provider, and a direct connection URL for migration operations if the provider supplies separate URLs.
+- Keep production and preview databases separate.
+- Back up the database before production migrations and verify restore procedures before onboarding users.
+
+## Documentation
+
+- [Google integration setup](docs/GOOGLE-INTEGRATION-SETUP.md)
+- [Browser-assisted applications](docs/BROWSER-ASSISTED-APPLICATIONS.md)
+- [Application automation roadmap](docs/APPLICATION-AUTOMATION-ROADMAP.md)
+- [API reference](docs/API-REFERENCE.md)
+- [Authentication implementation](docs/AUTH-IMPLEMENTATION.md)
+- [Backup and restore](docs/BACKUP-AND-RESTORE.md)
+- [Architecture integration map](docs/architecture-integration.md)
+- [CLI usage](docs/CLI.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+## Screenshots and workflow recordings
+
+Screenshots and recordings will be added after the Vercel deployment is live and the corresponding flows have been tested. This repository intentionally does not present illustrative mockups as proof of working production features.
+
+Planned evidence:
+
+| Evidence | File path (to be added after live verification) |
+|---|---|
+| Main dashboard | `docs/media/dashboard.png` |
+| Job discovery and match explanation | `docs/media/job-discovery.png` |
+| Application preparation packet | `docs/media/application-preparation.png` |
+| Resume studio and export | `docs/media/resume-studio.png` |
+| Gmail and Calendar integration settings | `docs/media/google-integrations.png` |
+| End-to-end workflow recording | `docs/media/careeros-workflow.mp4` |
+
+When adding media, use synthetic account/job data, hide personal information and tokens, and include captions describing exactly what was tested.
+
+## Project synthesis and attribution
+
+See the [integration map](docs/architecture-integration.md) and [third-party notices](THIRD_PARTY_NOTICES.md). CareerOS AI synthesizes reviewed architectural patterns and interfaces; it does not vendor complete upstream source files. No separately licensed employer-registry dataset was imported.
 
 ## Licensing
 
-No project license is declared yet. Do not redistribute or commercialize a combined build without first reviewing the relevant licenses and getting appropriate guidance.
+No project license is declared yet. Review the relevant upstream licenses and obtain appropriate guidance before redistribution or commercial use.
