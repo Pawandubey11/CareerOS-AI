@@ -29,6 +29,7 @@ export async function POST(request: Request) {
   if (!body.ok) return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   try {
     const input = schema.parse(body.value);
+    if (!(await consumeAuthAttempt(authRateKey("job-discovery", user.id), 5, 60))) return NextResponse.json({ ok: false, error: "Job discovery limit reached. Try again in a minute." }, { status: 429 });
     const membership = await prisma.workspaceMember.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "asc" }, select: { workspaceId: true } });
     if (!membership) return NextResponse.json({ ok: false, error: "Create a workspace before discovering jobs." }, { status: 409 });
     const discovered = input.provider === "GREENHOUSE" ? await discoverGreenhouse(input.board ?? "") : input.provider === "LEVER" ? await discoverLever(input.board ?? "") : input.provider === "ASHBY" ? await discoverAshby(input.board ?? "") : input.provider === "REMOTEOK" ? await discoverRemoteOk() : await discoverArbeitnow();
