@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   try {
     const document = await prisma.careerDocument.create({
       data: { userId: user.id, kind: "RESUME", title, contentText: extractedText },
-      select: { id: true, kind: true, title: true, mimeType: true, version: true, createdAt: true, updatedAt: true },
+      select: { id: true, kind: true, title: true, mimeType: true, contentText: true, version: true, createdAt: true, updatedAt: true },
     });
     return NextResponse.json({ ok: true, document, extractedText, extractedCharacters: extractedText.length, sourceFileRetained: false }, { status: 201 });
   } catch {
