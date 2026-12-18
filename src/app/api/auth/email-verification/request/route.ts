@@ -18,6 +18,6 @@ export async function POST(request:Request){
  try{
   const token=await issueAuthToken(user.id,"EMAIL_VERIFICATION",30);
   await sendVerificationEmail(email,token);
- }catch{return NextResponse.json({ok:false,error:"Email delivery is not configured or is temporarily unavailable."},{status:503});}
+ }catch{return NextResponse.json({ok:true,message:"If the address needs verification, an email will be sent."},{status:202});}
  return NextResponse.json({ok:true,message:"If the address needs verification, an email will be sent."},{status:202});
 }
