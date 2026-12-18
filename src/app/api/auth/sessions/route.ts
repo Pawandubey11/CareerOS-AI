@@ -13,7 +13,8 @@ export async function GET(){
  return NextResponse.json({ok:true,sessions:sessions.map(s=>({...s,current:s.id===currentId}))});
 }
 async function awaitCurrentId(tokenHash:string){if(!tokenHash)return "";const row=await prisma.authSession.findUnique({where:{tokenHash},select:{id:true}});return row?.id??"";}
-export async function DELETE(){
+export async function DELETE(request:Request){
+ if(!hasValidRequestOrigin(request))return NextResponse.json({ok:false,error:"Invalid request origin."},{status:403});
  const user=await getCurrentUser();if(!user)return NextResponse.json({ok:false,error:"Authentication required."},{status:401});
  await revokeCurrentSession();return NextResponse.json({ok:true});
 }
