@@ -1,0 +1,9 @@
+"use client";
+import {FormEvent,useEffect,useState} from "react";
+import Link from "next/link";
+export default function ResetPasswordPage(){
+ const [token,setToken]=useState("");const [password,setPassword]=useState("");const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
+ useEffect(()=>{setToken(new URLSearchParams(window.location.search).get("token")||"");},[]);
+ async function submit(e:FormEvent){e.preventDefault();setBusy(true);setMessage("");try{const r=await fetch("/api/auth/password-reset/confirm",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,password})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to reset password.");setMessage(d.message||"Password updated.");setPassword("");}catch(err){setMessage(err instanceof Error?err.message:"Unable to reset password.");}finally{setBusy(false);}}
+ return <main className="grid min-h-screen place-items-center px-5 py-12"><section className="w-full max-w-md rounded-3xl border border-white/10 bg-slate-900/80 p-7"><Link href="/login" className="text-sm text-violet-300">← Sign in</Link><h1 className="mt-8 text-3xl font-semibold">Choose a new password</h1><form onSubmit={submit} className="mt-6 space-y-4"><label className="block text-sm">New password<input required type="password" minLength={12} maxLength={256} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-4 py-3"/></label><button disabled={busy||token.length<32} className="w-full rounded-xl bg-violet-500 px-4 py-3 text-sm font-semibold disabled:opacity-50">{busy?"Updating…":"Update password"}</button></form>{!token&&<p className="mt-4 text-sm text-rose-200">The reset link is missing or invalid.</p>}{message&&<p role="status" className="mt-4 rounded-xl bg-violet-300/10 p-3 text-sm text-violet-100">{message}</p>}</section></main>;
+}
