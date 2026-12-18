@@ -12,7 +12,10 @@ export default function JobsPage() {
   const [locationQuery, setLocationQuery] = useState("");
   const [batchConfig, setBatchConfig] = useState("REMOTEOK\nARBEITNOW");
   const [matchScores, setMatchScores] = useState<Record<string, number | null>>({});
+  const [matchDetails, setMatchDetails] = useState<Record<string, { matchedCount: number; unmentionedCount: number; results: { requirement: { label: string; required: boolean }; matched: boolean }[]; disclaimer: string }>>({});
   const [batchResults, setBatchResults] = useState<{ requestedSources: number; discovered: number; uniqueJobs: number; saved: number; sourceResults: { provider: string; board: string | null; discovered: number; error?: string }[] } | null>(null);
+  const [atsScores, setAtsScores] = useState<Record<string, { score: number; grade: string; coverage: number | null; missing: string[]; resumeTitle: string }>>({});
+  const [atsBusy, setAtsBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   function parseBatchSources() {
@@ -85,8 +88,24 @@ export default function JobsPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to assess fit.");
       setMatchScores((current) => ({ ...current, [job.id]: data.assessment.score }));
-      setMessage("Saved advisory fit assessment for " + job.title + ".");
+      setMatchDetails((current) => ({ ...current, [job.id]: data.assessment }));
+      setMessage("Saved advisory profile match for " + job.title + ".");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Unable to assess fit."); }
+  }
+  async function analyzeResumeForJob(job: Job) {
+    setAtsBusy(job.id); setMessage("");
+    try {
+      const response = await fetch("/api/jobs/" + job.id + "/resume-analysis", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to check resume for this job.");
+      setAtsScores((current) => ({ ...current, [job.id]: {
+        score: data.ats.score, grade: data.ats.grade,
+        coverage: data.ats.keywordReport?.coverage ?? null,
+        missing: data.ats.keywordReport?.missing ?? [],
+        resumeTitle: data.resume.title,
+      } }));
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Resume analysis failed."); }
+    finally { setAtsBusy(null); }
   }
   async function prepareApplication(job: Job) {
     setMessage("");
@@ -134,11 +153,13 @@ export default function JobsPage() {
       </form><p className="mt-3 text-xs text-slate-500">For company ATS sources, enter the public board slug, not a URL. Remote OK and Arbeitnow use public feeds and need no slug.</p>
     </section>
     <section className="mt-8"><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="text-xl font-semibold">Saved opportunities</h2><p className="mt-1 text-xs text-slate-500">Discovery fetches public job-board feeds. These filters narrow the jobs already saved in your workspace. {filtered.length} of {jobs.length} postings shown.</p></div><div className="grid gap-2 sm:grid-cols-2"><input value={skillQuery} onChange={(e) => setSkillQuery(e.target.value)} placeholder="Filter by skill, role or company…" aria-label="Filter jobs by skill, role or company" className="rounded-xl border border-white/15 bg-slate-950 px-4 py-2.5 text-sm"/><input value={locationQuery} onChange={(e) => setLocationQuery(e.target.value)} placeholder="Filter by location or Remote…" aria-label="Filter jobs by location" className="rounded-xl border border-white/15 bg-slate-950 px-4 py-2.5 text-sm"/></div></div>
-      {filtered.length === 0 ? <p className="mt-4 rounded-xl border border-white/10 p-6 text-sm text-slate-400">No jobs yet. Add a public board above to discover opportunities.</p> : <div className="mt-4 grid gap-4 lg:grid-cols-2">{filtered.map((job) => <article key={job.id} className="rounded-2xl border border-white/10 bg-white/[.03] p-5"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">{job.title}</h3><p className="mt-1 text-sm text-slate-400">{(["GREENHOUSE", "LEVER", "ASHBY"].includes((job.sourceKey ?? "").split(":")[0]) ? job.company.replace(/[-_]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) + " (board)" : job.company)}{job.location ? " · " + job.location : ""}</p></div><div className="flex flex-wrap justify-end gap-1"><span className="rounded-full bg-violet-300/10 px-2.5 py-1 text-[10px] text-violet-200">{(job.sourceKey ?? "").split(":")[0] || "Job board"}</span><span className="rounded-full bg-emerald-300/10 px-2.5 py-1 text-[10px] text-emerald-200">{[job.employmentType, job.workMode, job.seniority].filter(Boolean).join(" · ") || "Role"}</span></div></div><p className="mt-3 line-clamp-4 whitespace-pre-line text-sm leading-6 text-slate-400">{job.description}</p>
+      {filtered.length === 0 ? <p className="mt-4 rounded-xl border border-white/10 p-6 text-sm text-slate-400">No jobs yet. Add a public board above to discover opportunities.</p> : <div className="mt-4 grid gap-4 lg:grid-cols-2">{filtered.map((job) => <article key={job.id} className="rounded-2xl border border-white/10 bg-white/[.03] p-5"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">{job.title}</h3><p className="mt-1 text-sm text-slate-400">{(["GREENHOUSE", "LEVER", "ASHBY"].includes((job.sourceKey ?? "").split(":")[0]) ? "Employer not verified · " + job.company + " board" : job.company)}{job.location ? " · " + job.location : ""}</p></div><div className="flex flex-wrap justify-end gap-1"><span className="rounded-full bg-violet-300/10 px-2.5 py-1 text-[10px] text-violet-200">{(job.sourceKey ?? "").split(":")[0] || "Job board"}</span><span className="rounded-full bg-emerald-300/10 px-2.5 py-1 text-[10px] text-emerald-200">{[job.employmentType, job.workMode, job.seniority].filter(Boolean).join(" · ") || "Role"}</span></div></div><p className="mt-3 line-clamp-4 whitespace-pre-line text-sm leading-6 text-slate-400">{job.description}</p>
         {job.requirements.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{job.requirements.slice(0, 8).map((item) => <span key={item.id} className="rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-slate-300">{item.label}</span>)}</div>}
         {(job.salaryMin || job.salaryMax) && <p className="mt-3 text-xs font-medium text-emerald-200">Salary range: {job.salaryMin?.toLocaleString()} – {job.salaryMax?.toLocaleString()} {job.currency}</p>}
         {([{label:"Responsibilities",items:job.responsibilities},{label:"Qualifications",items:job.qualifications},{label:"Benefits",items:job.benefits}] as const).filter(section=>section.items?.length).map(section=><details key={section.label} className="mt-3 rounded-lg border border-white/10 p-3"><summary className="cursor-pointer text-xs font-semibold text-slate-300">{section.label} ({section.items?.length})</summary><ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-5 text-slate-400">{section.items?.slice(0,8).map((item,index)=><li key={index}>{item}</li>)}</ul></details>)}
-        <div className="mt-5 flex flex-wrap items-center gap-4"><button onClick={() => void assessFit(job)} className="rounded-lg border border-white/15 px-3 py-2 text-xs">Assess fit{matchScores[job.id] !== undefined ? " · " + (matchScores[job.id] ?? "N/A") + "%" : ""}</button><button onClick={() => void prepareApplication(job)} className="rounded-lg bg-violet-500 px-3 py-2 text-xs font-semibold">Prepare + queue</button>{job.canonicalUrl && <a href={job.canonicalUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-cyan-300">View job & application ↗</a>}</div></article>)}</div>}
+        {matchDetails[job.id] && <div className="mt-4 rounded-xl border border-violet-300/20 bg-violet-300/5 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold text-violet-100">Profile-to-job match</p><p className="text-sm font-semibold">{matchScores[job.id] ?? "N/A"}% · {matchDetails[job.id].matchedCount} matched / {matchDetails[job.id].unmentionedCount} unmentioned</p></div><div className="mt-2 grid gap-1 sm:grid-cols-2">{matchDetails[job.id].results.slice(0,10).map((item,index)=><p key={item.requirement.label+index} className={"text-xs "+(item.matched?"text-emerald-200":"text-amber-200")}>{item.matched?"✓":"•"} {item.requirement.label}{item.requirement.required?" · required":""}</p>)}</div><p className="mt-2 text-[10px] text-slate-500">{matchDetails[job.id].disclaimer}</p></div>}
+        {atsScores[job.id] && <div className="mt-4 rounded-xl border border-cyan-300/20 bg-cyan-300/5 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold text-cyan-100">Resume check · {atsScores[job.id].resumeTitle}</p><p className="text-sm font-semibold">{atsScores[job.id].score}/100 · Grade {atsScores[job.id].grade}</p></div><p className="mt-1 text-xs text-slate-400">Job keyword coverage: {atsScores[job.id].coverage === null ? "Not available" : atsScores[job.id].coverage + "%"}</p>{atsScores[job.id].missing.length>0 && <p className="mt-1 text-xs text-amber-200">Review missing phrases: {atsScores[job.id].missing.slice(0,8).join(", ")}</p>}<p className="mt-1 text-[10px] text-slate-500">Advisory text analysis, not an employer ATS score.</p></div>}
+        <div className="mt-5 flex flex-wrap items-center gap-4"><button onClick={() => void assessFit(job)} className="rounded-lg border border-white/15 px-3 py-2 text-xs">Profile match{matchScores[job.id] !== undefined ? " · " + (matchScores[job.id] ?? "N/A") + "%" : ""}</button><button onClick={() => void analyzeResumeForJob(job)} disabled={atsBusy===job.id} className="rounded-lg border border-cyan-300/20 px-3 py-2 text-xs text-cyan-200 disabled:opacity-50">{atsBusy===job.id ? "Checking resume…" : "Check resume ATS"}</button><button onClick={() => void prepareApplication(job)} className="rounded-lg bg-violet-500 px-3 py-2 text-xs font-semibold">Prepare application</button>{job.canonicalUrl && <a href={job.canonicalUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-emerald-300/20 px-3 py-2 text-xs text-emerald-200">Apply on company site ↗</a>}</div></article>)}</div>}
     </section>
   </main>;
 }
