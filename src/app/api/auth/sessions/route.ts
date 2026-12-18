@@ -3,6 +3,7 @@ import {cookies} from "next/headers";
 import {NextResponse} from "next/server";
 import {prisma} from "@/lib/prisma";
 import {getCurrentUser,revokeCurrentSession} from "@/lib/auth/session";
+import {hasValidRequestOrigin} from "@/lib/auth/request";
 const COOKIE="careeros_session";
 export async function GET(){
  const user=await getCurrentUser();if(!user)return NextResponse.json({ok:false,error:"Authentication required."},{status:401});
