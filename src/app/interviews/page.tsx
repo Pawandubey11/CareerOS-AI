@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent,useEffect,useState } from "react";
+import { FormEvent,useCallback,useEffect,useState } from "react";
 import Link from "next/link";
 
 type Interview={id:string;type:string;scheduledAt:string|null;location:string|null;notes:string|null;applicationId:string};
@@ -16,8 +16,8 @@ export default function InterviewsPage(){
  const [notes,setNotes]=useState("");
  const [message,setMessage]=useState("");
  const [busy,setBusy]=useState(true);
- async function load(){try{const r=await fetch("/api/applications");if(r.status===401){window.location.href="/login";return;}const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load interviews.");setApps(d.applications??[]);if(!applicationId&&d.applications?.length)setApplicationId(d.applications[0].id);}catch(e){setMessage(e instanceof Error?e.message:"Unable to load interviews.");}finally{setBusy(false);}}
- useEffect(()=>{void load();},[]);
+ const load=useCallback(async()=>{try{const r=await fetch("/api/applications");if(r.status===401){window.location.href="/login";return;}const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load interviews.");setApps(d.applications??[]);if(!applicationId&&d.applications?.length)setApplicationId(d.applications[0].id);}catch(e){setMessage(e instanceof Error?e.message:"Unable to load interviews.");}finally{setBusy(false);}},[applicationId]);
+ useEffect(()=>{void load();},[load]);
  async function add(e:FormEvent){e.preventDefault();setMessage("");const r=await fetch(`/api/applications/${applicationId}/interviews`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type,...(scheduledAt?{scheduledAt:new Date(scheduledAt).toISOString()}:{}),...(location.trim()?{location:location.trim()}:{}),...(notes.trim()?{notes:notes.trim()}:{})})});const d=await r.json();if(!r.ok){setMessage(d.error||"Unable to save interview.");return;}setApps(current=>current.map(a=>a.id===applicationId?{...a,interviews:[...a.interviews,d.interview].sort((x,y)=>(x.scheduledAt??"").localeCompare(y.scheduledAt??""))}:a));setScheduledAt("");setLocation("");setNotes("");setMessage("Interview saved.");}
  async function remove(app:Application,id:string){const r=await fetch(`/api/applications/${app.id}/interviews/${id}`,{method:"DELETE"});const d=await r.json();if(!r.ok){setMessage(d.error||"Unable to delete interview.");return;}setApps(current=>current.map(a=>a.id===app.id?{...a,interviews:a.interviews.filter(i=>i.id!==id)}:a));}
  return <main className="mx-auto max-w-5xl px-5 py-10 sm:px-8"><Link href="/" className="text-sm text-violet-300">← Dashboard</Link><div className="mt-7"><p className="text-xs font-semibold uppercase tracking-[.2em] text-violet-300">Interview workspace</p><h1 className="mt-2 text-3xl font-semibold">Interview planner</h1><p className="mt-2 text-sm text-slate-400">Keep interview dates, formats and preparation notes alongside each application.</p></div>{message&&<p role="status" className="mt-5 rounded-xl border border-violet-300/20 bg-violet-300/10 p-3 text-sm">{message}</p>}
