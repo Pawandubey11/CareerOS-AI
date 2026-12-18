@@ -21,7 +21,8 @@ The API includes authenticated workspace operations and stateless analysis previ
 ## Resume utilities
 - `POST /api/resume/check` — basic resume text checks.
 - `POST /api/resume/ats-check` — weighted ATS text diagnostics with optional job description for advisory keyword coverage.
-- `POST /api/resume/tailor` — prioritizes verified candidate facts against job keywords and optionally reports review readiness. It does not generate unsupported claims.
+- `POST /api/resume/tailor` — prioritizes facts loaded from the authenticated user's database and marked verified. Client-supplied facts are ignored; optional AI tailoring requires explicit consent and a configured provider.
+- `GET /api/jobs/:id/resume-analysis` — compares the latest saved resume text with a job in a workspace the user belongs to. Returns advisory ATS diagnostics and keyword coverage; 409 when no saved resume text exists.
 
 ## Application utilities
 - `POST /api/applications/reconcile` — idempotently evaluates an imported application-event batch against a current status. Returns accepted, duplicate and conflicting events. It is a pure preview: the caller must persist accepted events and final status together in a database transaction.
@@ -117,15 +118,18 @@ The `/documents` page provides text-draft creation, editing and deletion. Upload
 ## Resume file storage and exports
 
 ### `POST /api/documents/upload`
-Authenticated multipart upload with `file` and `title` fields. Accepts PDF and DOCX only, max 5 MB. The API detects file signatures; DOCX archives are checked for required package entries and bounded entry count/uncompressed size. Files are stored under random user-prefixed keys in a private S3-compatible bucket; bucket public access must remain disabled. The route returns 503 when storage is not configured. The hosting proxy must enforce a strict request-body limit (at most 6 MB) before the application parses multipart data. Every upload must pass a ClamAV INSTREAM scan over a private network before storage; uploads fail closed with HTTP 503 if the scanner is unavailable or does not return a clean result. Configure `CLAMAV_HOST` and `CLAMAV_PORT`. Do not expose the ClamAV daemon publicly.
+Authenticated multipart upload with `file` and `title` fields. Accepts PDF and DOCX only, max 5 MB. The API checks the file signature, validates DOCX package structure/size, and extracts selectable text from PDF/DOCX. PDF files over 100 pages and files with insufficient selectable text are rejected; scanned/image-only PDFs need OCR, which is not implemented. The original binary is discarded after extraction; only extracted text is saved in the user's private CareerDocument record. This path does not require external object storage or a ClamAV daemon. The hosting proxy should enforce a strict request-body limit before multipart parsing.
+
+### `POST /api/documents/:id/import-facts`
+Accepts editable resume fields for an owned RESUME document and replaces facts previously imported from that same document. Imported facts are explicitly `verified: false`; the candidate must review them in My Profile before they can influence profile matching or AI tailoring.
 
 ### `GET /api/documents/:id/download`
-Downloads the original uploaded file only when the document belongs to the current user. Responses are private/no-store and include `nosniff`.
+Legacy owner-authorized download route for older documents that have a stored object key. The current resume import flow discards source binaries, so newly imported resumes do not have an original-file download.
 
 ### `GET /api/documents/:id/export?format=pdf|docx`
 Generates a PDF or DOCX file from an owned text draft. It does not convert an uploaded binary file. Exports are private/no-store and are not persisted.
 
-Configure `OBJECT_STORAGE_ENDPOINT`, `OBJECT_STORAGE_REGION`, `OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_ACCESS_KEY`, and `OBJECT_STORAGE_SECRET_KEY` as server-side secrets. Use HTTPS in production, private bucket policies, encryption, lifecycle/retention rules, and least-privilege credentials. Object storage is not provisioned by this repository. Deletion removes the database record and attempts object cleanup; monitor `storageCleanupPending` responses and configure lifecycle cleanup for orphaned objects.
+Current text-only resume import does not use object storage. If original binary retention is added later, provision a private S3-compatible bucket, add malware scanning, set server-side credentials, define retention/deletion policies, and verify the complete upload/download/delete lifecycle before enabling it.
 
 
 ## Career workspace APIs
