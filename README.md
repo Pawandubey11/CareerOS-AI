@@ -193,7 +193,7 @@ The recommended hosting layout is **Vercel for the Next.js web app + managed Pos
 2. Create a managed PostgreSQL database and a least-privilege application database role. Keep the connection string private.
 3. Import the GitHub repository into Vercel and select the correct production branch.
 4. Set the required environment variables in Vercel for the Production environment (and separate Preview/Development values where appropriate).
-5. Run the committed Prisma migrations against the production database using a controlled release step: `npx prisma migrate deploy`. Take a backup first and confirm the target database.
+5. Run the committed Prisma migrations against the production database using a controlled release step and the provider's direct (non-pooled) connection: `DATABASE_URL="$DIRECT_DATABASE_URL" npx prisma migrate deploy`. Take a backup first and confirm the target database. The Vercel app keeps its pooled connection in `DATABASE_URL`; the migration job temporarily overrides it with the direct URL.
 6. Deploy the Next.js app. Confirm `/api/health`, authentication, database-backed reads/writes, and logs.
 7. Configure Google OAuth redirect URLs to the final production domain, enable Gmail and Calendar APIs, and complete consent-screen setup.
 8. Configure GitHub Actions repository secrets for the scheduled discovery and application worker. Enable schedules only after the app is deployed and secrets are in place.
@@ -219,7 +219,7 @@ Configure any additional variables documented in `.env.example` for email, AI pr
 The Prisma datasource uses PostgreSQL and reads `DATABASE_URL`. After setting it in the deployment environment:
 
 - Generate the client during build (the package build script already runs `prisma generate`).
-- Apply migrations with `npx prisma migrate deploy` as a deliberate release operation, not from an unreviewed preview build.
+- Apply migrations with `DATABASE_URL="$DIRECT_DATABASE_URL" npx prisma migrate deploy` as a deliberate release operation, not from an unreviewed preview build.
 - Use a pooled connection URL for serverless runtime traffic when recommended by the database provider, and a direct connection URL for migration operations if the provider supplies separate URLs.
 - Keep production and preview databases separate.
 - Back up the database before production migrations and verify restore procedures before onboarding users.
