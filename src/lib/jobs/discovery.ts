@@ -20,6 +20,17 @@ const leverSchema = z.array(z.object({
 }));
 
 
+const remoteOkSchema = z.array(z.object({
+  id: z.union([z.string(), z.number()]).optional(), position: z.string().optional(), company: z.string().optional(),
+  description: z.string().optional(), url: z.string().url().optional(), date: z.string().optional(),
+  location: z.string().optional(), tags: z.array(z.string()).optional(),
+}).passthrough());
+const arbeitnowSchema = z.object({ data: z.array(z.object({
+  slug: z.string().optional(), title: z.string(), company_name: z.string().optional(),
+  description: z.string().optional(), url: z.string().url(), remote: z.boolean().optional(),
+  location: z.string().optional(), created_at: z.string().optional(), tags: z.array(z.string()).optional(),
+}).passthrough()) });
+
 const ashbySchema = z.object({ jobs: z.array(z.object({
   id: z.string(), title: z.string(), location: z.string().optional(),
   department: z.string().optional(), team: z.string().optional(),
@@ -29,7 +40,7 @@ const ashbySchema = z.object({ jobs: z.array(z.object({
 })) });
 
 export type DiscoveredJob = {
-  externalId: string; source: "GREENHOUSE" | "LEVER" | "ASHBY"; company: string;
+  externalId: string; source: "GREENHOUSE" | "LEVER" | "ASHBY" | "REMOTEOK" | "ARBEITNOW"; company: string;
   title: string; location?: string; description: string; url: string; postedAt?: Date;
 };
 const slug = z.string().min(1).max(100).regex(/^[a-zA-Z0-9_-]+$/);
@@ -40,7 +51,9 @@ async function getJson(url: URL): Promise<unknown> {
     signal: AbortSignal.timeout(10_000), cache: "no-store",
   });
   if (!response.ok) throw new Error(`Job source returned HTTP ${response.status}`);
-  return response.json();
+  const payload = await response.text();
+  if (payload.length > 8_000_000) throw new Error("Job source response exceeded the 8 MB safety limit.");
+  return JSON.parse(payload) as unknown;
 }
 
 /** Fetches public jobs from Greenhouse's official public board API; accepts a board slug, never an arbitrary URL. */
@@ -71,12 +84,36 @@ export async function discoverLever(site: string): Promise<DiscoveredJob[]> {
 /** Fetches public jobs from Ashby's official posting API; accepts a board slug, never an arbitrary URL. */
 export async function discoverAshby(boardName: string): Promise<DiscoveredJob[]> {
   const token = slug.parse(boardName);
-  const url = new URL(`https://api.ashbyhq.com/posting-api/job-board/\${token}`);
+  const url = new URL("https://api.ashbyhq.com/posting-api/job-board/" + token);
   const result = ashbySchema.parse(await getJson(url));
   return result.jobs.map((job) => ({
     externalId: job.id, source: "ASHBY", company: token, title: job.title,
     location: job.location ?? (job.isRemote ? "Remote" : undefined),
     description: job.descriptionPlain ?? job.descriptionHtml ?? "",
     url: job.jobUrl, postedAt: job.publishedAt ? new Date(job.publishedAt) : undefined,
+  }));
+}
+
+
+/** Reads the public Remote OK job feed; no user-supplied URL is fetched. */
+export async function discoverRemoteOk(): Promise<DiscoveredJob[]> {
+  const rows = remoteOkSchema.parse(await getJson(new URL("https://remoteok.com/api")));
+  return rows.filter((job) => job.position && job.company && job.url).slice(0, 250).map((job, index) => ({
+    externalId: String(job.id ?? job.url ?? index), source: "REMOTEOK" as const,
+    company: job.company!, title: job.position!, location: job.location,
+    description: job.description ?? "", url: job.url!,
+    postedAt: job.date ? new Date(job.date) : undefined,
+  }));
+}
+
+/** Reads the public Arbeitnow job feed; no user-supplied URL is fetched. */
+export async function discoverArbeitnow(): Promise<DiscoveredJob[]> {
+  const result = arbeitnowSchema.parse(await getJson(new URL("https://www.arbeitnow.com/api/job-board-api")));
+  return result.data.slice(0, 250).map((job, index) => ({
+    externalId: job.slug ?? job.url ?? String(index), source: "ARBEITNOW" as const,
+    company: job.company_name ?? "Unknown company", title: job.title,
+    location: job.location ?? (job.remote ? "Remote" : undefined),
+    description: job.description ?? "", url: job.url,
+    postedAt: job.created_at ? new Date(job.created_at) : undefined,
   }));
 }

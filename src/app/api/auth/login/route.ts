@@ -21,9 +21,10 @@ export async function POST(request: Request) {
     if (!allowed) return NextResponse.json({ ok: false, error: "Too many attempts. Try again later." }, { status: 429 });
     const clientIp = trustedClientIp(request);
     if (clientIp && !(await consumeAuthAttempt(authRateKey("login-ip", clientIp), 30, 15 * 60))) return NextResponse.json({ ok: false, error: "Too many attempts. Try again later." }, { status: 429 });
-    const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, name: true, passwordHash: true } });
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, name: true, passwordHash: true, emailVerifiedAt: true } });
     const valid = user?.passwordHash ? await verifyPassword(input.password, user.passwordHash) : false;
     if (!user || !valid) return NextResponse.json({ ok: false, error: "Email or password is incorrect." }, { status: 401 });
+    if (process.env.REQUIRE_EMAIL_VERIFICATION === "true" && !user.emailVerifiedAt) return NextResponse.json({ ok: false, error: "Verify your email address before signing in." }, { status: 403 });
     await createUserSession(user.id);
     return NextResponse.json({ ok: true, user: { id: user.id, email: user.email, name: user.name } });
   } catch (error) {

@@ -1,0 +1,60 @@
+"use client";
+import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
+
+type Job = { id: string; company: string; title: string; location: string | null; canonicalUrl: string | null; description: string; employmentType: string | null; workMode: string | null; seniority: string | null; postedAt: string | null; requirements: { id: string; label: string; category: string; required: boolean }[] };
+
+export default function JobsPage() {
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [provider, setProvider] = useState<"GREENHOUSE" | "LEVER" | "ASHBY" | "REMOTEOK" | "ARBEITNOW">("GREENHOUSE");
+  const [board, setBoard] = useState("");
+  const [query, setQuery] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function load() {
+    const response = await fetch("/api/jobs/discover");
+    if (response.status === 401) { window.location.href = "/login"; return; }
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Unable to load jobs.");
+    setJobs(data.jobs ?? []);
+  }
+  useEffect(() => { void load().catch((error) => setMessage(error.message)); }, []);
+  async function discover(event: FormEvent) {
+    event.preventDefault(); setBusy(true); setMessage("");
+    try {
+      const response = await fetch("/api/jobs/discover", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider, ...(board.trim() ? { board: board.trim() } : {}) }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Discovery failed.");
+      await load(); setMessage("Found " + data.discovered + " postings and saved " + data.saved + " updated records from " + provider + ".");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Discovery failed."); }
+    finally { setBusy(false); }
+  }
+  async function prepareApplication(job: Job) {
+    setMessage("");
+    const response = await fetch("/api/applications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      company: job.company, roleTitle: job.title, ...(job.canonicalUrl ? { jobUrl: job.canonicalUrl } : {}),
+      status: "PLANNING", notes: "Prepared from CareerOS job discovery. Review the employer requirements and your application details before submitting externally.",
+    }) });
+    const data = await response.json();
+    if (!response.ok) { setMessage(data.error || "Unable to prepare application."); return; }
+    setMessage("Application draft added to your tracker. Review it before taking any action on the employer site.");
+  }
+  const filtered = jobs.filter((job) => (job.title + " " + job.company + " " + (job.location ?? "") + " " + job.description).toLowerCase().includes(query.toLowerCase()));
+  return <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
+    <Link href="/" className="text-sm text-violet-300">← Dashboard</Link>
+    <header className="mt-7"><p className="text-xs font-semibold uppercase tracking-[.2em] text-violet-300">Opportunity intelligence</p><h1 className="mt-2 text-3xl font-semibold">Job discovery</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Connect Greenhouse, Lever and Ashby company boards, or search public Remote OK and Arbeitnow feeds. CareerOS extracts likely skills and prepares an application draft for your review.</p></header>
+    {message && <p role="status" className="mt-5 rounded-xl border border-violet-300/20 bg-violet-300/10 p-3 text-sm text-violet-100">{message}</p>}
+    <section className="mt-7 rounded-2xl border border-white/10 bg-white/[.03] p-6"><h2 className="font-semibold">Add a company job board</h2>
+      <form onSubmit={discover} className="mt-4 grid gap-3 sm:grid-cols-[180px_1fr_auto]">
+        <label className="text-sm">Source<select value={provider} onChange={(e) => setProvider(e.target.value as typeof provider)} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-3"><option value="GREENHOUSE">Greenhouse</option><option value="LEVER">Lever</option><option value="ASHBY">Ashby</option><option value="REMOTEOK">Remote OK (global)</option><option value="ARBEITNOW">Arbeitnow (global)</option></select></label>
+        <label className="text-sm">{provider === "REMOTEOK" || provider === "ARBEITNOW" ? "Board slug (not needed)" : "Board slug"}<input required={provider === "GREENHOUSE" || provider === "LEVER" || provider === "ASHBY"} value={board} onChange={(e) => setBoard(e.target.value)} placeholder={provider === "REMOTEOK" || provider === "ARBEITNOW" ? "Not required for public feeds" : "company-board-name"} maxLength={100} pattern="[A-Za-z0-9_-]+" className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-4 py-3"/></label>
+        <button disabled={busy || ((provider === "GREENHOUSE" || provider === "LEVER" || provider === "ASHBY") && !board.trim())} className="self-end rounded-xl bg-violet-500 px-5 py-3 text-sm font-semibold disabled:opacity-50">{busy ? "Discovering…" : "Discover jobs"}</button>
+      </form><p className="mt-3 text-xs text-slate-500">For company ATS sources, enter the public board slug, not a URL. Remote OK and Arbeitnow use public feeds and need no slug.</p>
+    </section>
+    <section className="mt-8"><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="text-xl font-semibold">Saved opportunities</h2><p className="mt-1 text-xs text-slate-500">{filtered.length} of {jobs.length} postings</p></div><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search title, company, skills…" className="rounded-xl border border-white/15 bg-slate-950 px-4 py-2.5 text-sm sm:w-80"/></div>
+      {filtered.length === 0 ? <p className="mt-4 rounded-xl border border-white/10 p-6 text-sm text-slate-400">No jobs yet. Add a public board above to discover opportunities.</p> : <div className="mt-4 grid gap-4 lg:grid-cols-2">{filtered.map((job) => <article key={job.id} className="rounded-2xl border border-white/10 bg-white/[.03] p-5"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">{job.title}</h3><p className="mt-1 text-sm text-slate-400">{job.company}{job.location ? " · " + job.location : ""}</p></div><span className="rounded-full bg-emerald-300/10 px-2.5 py-1 text-[10px] text-emerald-200">{[job.employmentType, job.workMode, job.seniority].filter(Boolean).join(" · ") || "Role"}</span></div><p className="mt-3 line-clamp-4 whitespace-pre-line text-sm leading-6 text-slate-400">{job.description}</p>
+        {job.requirements.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{job.requirements.slice(0, 8).map((item) => <span key={item.id} className="rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-slate-300">{item.label}</span>)}</div>}
+        <div className="mt-5 flex flex-wrap items-center gap-4"><button onClick={() => void prepareApplication(job)} className="rounded-lg bg-violet-500 px-3 py-2 text-xs font-semibold">Prepare application</button>{job.canonicalUrl && <a href={job.canonicalUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-cyan-300">Open employer application ↗</a>}</div></article>)}</div>}
+    </section>
+  </main>;
+}

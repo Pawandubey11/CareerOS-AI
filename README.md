@@ -15,12 +15,20 @@ An India-first career intelligence workspace that combines the strongest product
 - **Job URL normalization:** conservative canonicalization that removes known tracking parameters but retains functional requisition parameters.
 - **Job deduplication:** groups by canonical posting URL, requisition ID, or conservative company/title/location identity.
 - **Posting trust inspection:** flags instruction-like content, requests for personal data, payment pressure, and credential requests.
+- **Resume workspace:** structured resume builder with live text-first preview, Modern/Classic/Compact themes applied to PDF/DOCX exports, saved drafts, and private PDF/DOCX original uploads with malware scanning integration.
 - **Resume intelligence:** weighted ATS diagnostics, advisory job-phrase coverage, hidden-character/placeholder checks, and candidate-evidence claim auditing that flags unsupported metrics.
-- **Application lifecycle:** validated status transitions, user-scoped persistent application CRUD, transactional status history, and an application tracker UI.
+- **Application lifecycle:** validated status transitions, user-scoped persistent application CRUD, transactional status history, interview planning, and an application tracker UI.
+- **Career workspace:** private CRUD for professional contacts, career tasks, notes, and STAR-format interview stories at `/workspace`.
+- **Calendar export:** authenticated iCalendar export of interview schedules and open task deadlines at `/api/calendar`.
+- **Session management:** view active sessions and revoke other sessions at `/security/sessions`.
+- **Account recovery:** one-time email verification and password-reset links with hashed token storage, expiry, SMTP delivery and session revocation after reset. See `docs/ACCOUNT-RECOVERY.md`.
+- **Database operations:** operator-run PostgreSQL custom-format backup/restore scripts; see `docs/BACKUP-AND-RESTORE.md`.
 - **AI provider adapter:** server-side OpenAI-compatible provider with response validation and HTTPS checks.
-- **Job discovery:** public Greenhouse, Lever and Ashby board connectors, followed by normalization and deduplication.
+- **Job discovery and enrichment:** authenticated Greenhouse, Lever and Ashby board discovery plus public Remote OK and Arbeitnow feeds, workspace persistence, idempotent source-key upserts, HTML cleanup, and advisory skill/experience/education extraction. Use `/jobs` to add a public board or search global feeds.
+- **Application preparation:** creates a review-first planning record from a discovered role and opens the employer posting for manual completion. CareerOS does not auto-submit external forms.
+- **Playwright browser assist:** optional local CLI opens an exact allowlisted HTTPS employer host in a temporary browser context and inventories visible field labels/types without reading values or filling/submitting anything. See `docs/BROWSER-ASSISTED-APPLICATIONS.md`.
 - **Pipeline orchestration:** composable discovery → normalize → deduplicate → assess → tailor → verify → export stages.
-- **Interactive tools:** `/match` for role-fit preview, `/tools` for ATS and posting checks, `/profile` for candidate facts, `/applications` for application tracking, `/interviews` for interview planning, and `/documents` for private text-based resume drafts.
+- **Interactive tools:** `/match` for role-fit preview, `/tools` for ATS and posting checks, `/profile` for candidate facts, `/jobs` for job discovery, `/resume-builder` for structured resume editing and live preview, `/applications` for application tracking, `/interviews` for interview planning, and `/documents` for private resume drafts and exports, `/workspace` for contacts/tasks/notes/STAR stories, and `/security/sessions` for session review.
 - **Authentication foundation:** signup/login/logout, hashed sessions in HttpOnly cookies, email-keyed rate limits, optional trusted-proxy IP throttling, strict same-origin mutation checks, and protected analysis/profile/application/interview APIs.
 - **Local CLI:** ATS analysis, job-posting inspection and match scoring without uploading candidate files.
 
@@ -48,6 +56,10 @@ Requirements: Node.js 22+, npm, Docker Desktop (or PostgreSQL 15+).
 
 Open http://localhost:3000.
 
+## Local browser assist
+
+Install Chromium with `npx playwright install chromium`, set `BROWSER_ASSIST_ALLOWED_HOSTS` to exact comma-separated employer hostnames, then run `npm run browser:assist -- https://jobs.example.com/application`. This helper is local-only and never fills or submits forms.
+
 ## Local CLI
 
 See [CLI usage](docs/CLI.md). Examples: `npm run careeros -- ats ./resume.txt`, `npm run careeros -- inspect-job ./posting.txt`, and `npm run careeros -- match ./profile.json ./job.json`.
@@ -74,7 +86,7 @@ These preview endpoints are stateless and do not save personal information. The 
 
 ## Important limitations
 
-This is an active foundation build, not production-ready software. Authentication and basic profile/fact/application CRUD now exist, but password recovery, email verification, robust CSRF, full tenant-isolation audit, interview reminders/notifications, job-source connector management UI, secure resume file storage and PDF/DOCX import/export, queue workers, broader end-to-end tests, and production deployment configuration remain unfinished. CI validates and applies the committed migrations against a disposable PostgreSQL database; production migrations still require a reviewed backup and deployment plan.
+This is an active foundation build, not production-ready software. Authentication and basic profile/fact/application CRUD now exist, but MFA, full tenant-isolation audit, interview reminders/notifications, hosted browser-assisted application review, Gmail and live Google Calendar OAuth integrations, an MCP server, background queue workers, off-site encrypted automated backups, broader end-to-end tests, and production deployment configuration remain unfinished. Calendar export, local Playwright inspection, resume themes, and operator-run backup/restore scripts are available but are not substitutes for those complete integrations. Resume uploads and text-draft PDF/DOCX exports are implemented but require private object storage and ClamAV configuration. CI validates and applies the committed migrations against a disposable PostgreSQL database; production migrations still require a reviewed backup and deployment plan.
 
 Do not deploy with real candidate data until remaining authorization checks, account recovery, CSRF/rate-limit controls, secure document storage, database operations, and an independent security review are complete. AI output must be validated and grounded in candidate facts. Job descriptions are untrusted input. External applications must remain user-approved.
 
