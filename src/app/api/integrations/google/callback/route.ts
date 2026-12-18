@@ -40,7 +40,8 @@ export async function GET(request: Request) {
   try {
     const clientId = process.env.GOOGLE_CLIENT_ID;
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-    const redirectUri = process.env.GOOGLE_REDIRECT_URI || new URL("/api/integrations/google/callback", request.url).toString();
+    const appOrigin = process.env.APP_ORIGIN || process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+  const redirectUri = process.env.GOOGLE_REDIRECT_URI || new URL("/api/integrations/google/callback", appOrigin).toString();
     if (!clientId || !clientSecret) throw new Error("Google OAuth is not configured.");
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
@@ -85,7 +86,8 @@ export async function GET(request: Request) {
         scope: token.scope ?? "",
       },
     });
-    return NextResponse.redirect(new URL("/integrations?google=connected", request.url));
+    const appOrigin = process.env.APP_ORIGIN || process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+    return NextResponse.redirect(new URL("/integrations?google=connected", appOrigin));
   } catch (error) {
     return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : "Google connection failed." }, { status: 502 });
   }
