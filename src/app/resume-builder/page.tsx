@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 
+type TailorResponse = { aiDraft?: { summary: string; bullets: { text: string; factIds: string[] }[]; skills: { name: string; factIds: string[] }[] } | null; note?: string; error?: string };
 type Fields = { fullName: string; email: string; phone: string; location: string; links: string; summary: string; skills: string; experience: string; education: string; projects: string };
 const initial: Fields = { fullName: "", email: "", phone: "", location: "", links: "", summary: "", skills: "", experience: "", education: "", projects: "" };
 const sections: { key: keyof Fields; label: string; hint: string; rows: number }[] = [
@@ -17,12 +18,44 @@ export default function ResumeBuilderPage() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [theme, setTheme] = useState<"modern" | "classic" | "compact" | "executive" | "minimal" | "creative">("modern");
+  const [targetRole, setTargetRole] = useState("");
+  const [jobDescription, setJobDescription] = useState("");
+  const [aiConsent, setAiConsent] = useState(false);
+  const [tailorBusy, setTailorBusy] = useState(false);
+  const [tailorResult, setTailorResult] = useState<TailorResponse | null>(null);
   const text = useMemo(() => [
     fields.fullName, [fields.email, fields.phone, fields.location].filter(Boolean).join(" | "), fields.links,
     "PROFESSIONAL SUMMARY", fields.summary, "SKILLS", fields.skills,
     "EXPERIENCE", fields.experience, "EDUCATION", fields.education, "PROJECTS & ACTIVITIES", fields.projects,
   ].filter((value) => value.trim()).join("\n\n"), [fields]);
   function update(key: keyof Fields, value: string) { setFields((current) => ({ ...current, [key]: value })); }
+  async function tailorResume() {
+    setTailorBusy(true); setTailorResult(null); setMessage("");
+    try {
+      const response = await fetch("/api/resume/tailor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetRole, jobDescription, facts: [], aiConsent }),
+      });
+      const data = await response.json() as TailorResponse;
+      if (!response.ok) throw new Error(data.error || "Unable to tailor resume.");
+      setTailorResult(data);
+      setMessage(data.note || "AI tailoring draft created. Review every claim before using it.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to tailor resume.");
+    } finally { setTailorBusy(false); }
+  }
+  function applyAiDraft() {
+    const draft = tailorResult?.aiDraft;
+    if (!draft) return;
+    setFields((current) => ({
+      ...current,
+      summary: draft.summary,
+      skills: draft.skills.map((item) => item.name).join(", "),
+      experience: draft.bullets.map((item) => "• " + item.text).join("\n"),
+    }));
+    setMessage("AI suggestions copied into the editor. Review and correct them before saving.");
+  }
   async function save() {
     setBusy(true); setMessage("");
     try {
@@ -43,6 +76,15 @@ export default function ResumeBuilderPage() {
     <div className="mt-7 grid gap-6 xl:grid-cols-[1fr_1fr]">
       <section className="rounded-2xl border border-white/10 bg-white/[.03] p-6">
         <h2 className="text-lg font-semibold">Your information</h2>
+        <div className="mt-4 rounded-xl border border-violet-300/20 bg-violet-300/5 p-4">
+          <h3 className="font-semibold">AI resume tailoring</h3>
+          <p className="mt-1 text-xs leading-5 text-slate-400">Enter the target role and job description. With your explicit consent, CareerOS sends verified profile facts and this job description to your configured AI provider. Unsupported claims are rejected when they cite unknown fact IDs.</p>
+          <label className="mt-3 block text-sm">Target role<input value={targetRole} onChange={(e) => setTargetRole(e.target.value)} maxLength={160} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2"/></label>
+          <label className="mt-3 block text-sm">Job description<textarea value={jobDescription} onChange={(e) => setJobDescription(e.target.value)} maxLength={12000} rows={5} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2"/></label>
+          <label className="mt-3 flex items-start gap-2 text-xs text-slate-300"><input type="checkbox" checked={aiConsent} onChange={(e) => setAiConsent(e.target.checked)} className="mt-0.5"/> I consent to sending my verified candidate facts and this job description to the configured AI provider for tailoring.</label>
+          <button onClick={() => void tailorResume()} disabled={tailorBusy || !targetRole.trim() || !jobDescription.trim() || !aiConsent} className="mt-3 rounded-lg bg-violet-500 px-4 py-2 text-sm font-semibold disabled:opacity-50">{tailorBusy ? "Tailoring…" : "Generate AI tailoring draft"}</button>
+          {tailorResult?.aiDraft && <div className="mt-4 rounded-lg border border-white/10 p-3"><p className="text-sm font-medium">Draft ready for review</p><p className="mt-1 text-xs text-slate-400">{tailorResult.aiDraft.bullets.length} evidence-linked bullets · {tailorResult.aiDraft.skills.length} evidence-linked skills</p><button onClick={applyAiDraft} className="mt-3 rounded-lg border border-white/20 px-3 py-2 text-xs">Apply suggestions to editor</button></div>}
+        </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {([{key:"fullName",label:"Name"},{key:"email",label:"Email"},{key:"phone",label:"Phone"},{key:"location",label:"Location"},{key:"links",label:"Portfolio / LinkedIn / GitHub"}] as const).map((item) => <label key={item.key} className="text-sm">{item.label}<input value={fields[item.key]} onChange={(e) => update(item.key,e.target.value)} maxLength={500} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5"/></label>)}
         </div>
