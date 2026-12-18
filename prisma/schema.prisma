@@ -360,3 +360,16 @@ model InterviewStory {
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId, updatedAt])
 }
+
+
+model AuthToken {
+  id        String        @id @default(cuid())
+  userId    String
+  tokenHash String        @unique
+  kind      AuthTokenKind
+  expiresAt DateTime
+  createdAt DateTime      @default(now())
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, kind])
+  @@index([expiresAt])
+}
