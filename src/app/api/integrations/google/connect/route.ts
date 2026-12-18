@@ -26,6 +26,7 @@ export async function GET(request: Request) {
       "email",
       "profile",
       "https://www.googleapis.com/auth/gmail.readonly",
+      "https://www.googleapis.com/auth/gmail.compose",
       "https://www.googleapis.com/auth/calendar.events",
     ].join(" "),
     access_type: "offline",
