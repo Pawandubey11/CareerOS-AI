@@ -26,9 +26,9 @@ export function validateEmployerUrl(raw: string, allowedHosts: Set<string>): URL
   return url;
 }
 
-export function isSafeBrowserRequest(raw: string): boolean {
+export function isSafeBrowserRequest(raw: string, allowedHosts?: Set<string>): boolean {
   try {
     const url = new URL(raw);
-    return url.protocol === "https:" && !url.username && !url.password && !blockedHost(url.hostname);
+    return url.protocol === "https:" && !url.username && !url.password && !blockedHost(url.hostname) && (!allowedHosts || allowedHosts.has(url.hostname.toLowerCase()));
   } catch { return false; }
 }
