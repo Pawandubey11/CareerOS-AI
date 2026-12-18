@@ -16,7 +16,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
   const membership = await prisma.workspaceMember.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "asc" }, select: { workspaceId: true } });
   if (!membership) return NextResponse.json({ ok: true, jobs: [] });
-  const jobs = await prisma.jobPosting.findMany({ where: { workspaceId: membership.workspaceId }, include: { requirements: true }, orderBy: [{ postedAt: "desc" }, { updatedAt: "desc" }], take: 150 });
+  const jobs = await prisma.jobPosting.findMany({ where: { workspaceId: membership.workspaceId }, include: { requirements: true }, orderBy: [{ postedAt: "desc" }, { updatedAt: "desc" }], take: 500 });
   return NextResponse.json({ ok: true, jobs });
 }
 
