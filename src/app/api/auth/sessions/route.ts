@@ -8,7 +8,8 @@ export async function GET(){
  const user=await getCurrentUser();if(!user)return NextResponse.json({ok:false,error:"Authentication required."},{status:401});
  const jar=await cookies();const token=jar.get(COOKIE)?.value;const tokenHash=token?createHash("sha256").update(token).digest("hex"):"";
  const sessions=await prisma.authSession.findMany({where:{userId:user.id,expiresAt:{gt:new Date()}},select:{id:true,createdAt:true,expiresAt:true},orderBy:{createdAt:"desc"},take:50});
- return NextResponse.json({ok:true,sessions:sessions.map(s=>({...s,current:s.id===(awaitCurrentId(tokenHash))}))});
+ const currentId=await awaitCurrentId(tokenHash);
+ return NextResponse.json({ok:true,sessions:sessions.map(s=>({...s,current:s.id===currentId}))});
 }
 async function awaitCurrentId(tokenHash:string){if(!tokenHash)return "";const row=await prisma.authSession.findUnique({where:{tokenHash},select:{id:true}});return row?.id??"";}
 export async function DELETE(){
