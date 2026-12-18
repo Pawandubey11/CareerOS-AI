@@ -8,6 +8,35 @@ export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
 
 /** Enqueue one idempotent application-preparation task for the signed-in owner. */
+export async function GET(_request: Request, context: RouteContext) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
+  const { id } = await context.params;
+  const application = await prisma.application.findFirst({ where: { id, userId: user.id }, select: { id: true } });
+  if (!application) return NextResponse.json({ ok: false, error: "Application not found." }, { status: 404 });
+  const recent = await prisma.backgroundTask.findMany({
+    where: { taskType: "APPLICATION_PREPARE" },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+  const tasks = recent.filter((task) => {
+    const payload = task.payload as { applicationId?: string; userId?: string };
+    return payload.applicationId === id && payload.userId === user.id;
+  }).slice(0, 10).map((task) => {
+    const payload = task.payload as { result?: unknown; lastError?: string };
+    return {
+      id: task.id,
+      status: task.status,
+      attempts: task.attempts,
+      createdAt: task.createdAt,
+      completedAt: task.completedAt,
+      result: payload.result ?? null,
+      error: payload.lastError ?? null,
+    };
+  });
+  return NextResponse.json({ ok: true, tasks });
+}
+
 export async function POST(request: Request, context: RouteContext) {
   if (!hasValidRequestOrigin(request)) return NextResponse.json({ ok: false, error: "Invalid request origin." }, { status: 403 });
   if (!isJsonRequest(request)) return NextResponse.json({ ok: false, error: "JSON request required." }, { status: 415 });
