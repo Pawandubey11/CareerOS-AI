@@ -14,7 +14,9 @@
     "db:studio": "prisma studio",
     "test": "vitest run",
     "careeros": "tsx src/cli/index.ts",
-    "browser:assist": "tsx scripts/browser-assist.ts"
+    "browser:assist": "tsx scripts/browser-assist.ts",
+    "db:backup": "bash scripts/db-backup.sh",
+    "db:restore": "bash scripts/db-restore.sh"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
