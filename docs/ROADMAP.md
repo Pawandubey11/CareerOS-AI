@@ -56,7 +56,7 @@ Status definitions:
 - AI adapter exists, but provider management, secure credential vault, usage controls and production-safe generation workflows need work.
 - Job discovery connectors exist, but scheduled ingestion, refresh, source-health tracking and a user-facing connector manager are incomplete.
 - Application reconciliation is currently a pure preview/domain operation; a database transaction service and authenticated API integration are still required.
-- Resume Studio supports editable base-resume sections and PDF/DOCX export. Job-specific tailoring still needs a persisted version workflow that turns the verified-fact tailoring plan into a reviewed, exportable role-specific resume.
+- Resume Studio supports editable base-resume sections, PDF/DOCX export, AI suggestions sourced from verified facts, and saving a separate role-specific resume document without overwriting the base. Full side-by-side version comparison, per-job version linking and a richer review/audit history remain.
 - Browser assistance is a planned controlled workflow, not an implemented autonomous browser agent.
 
 ### Not yet implemented / production gaps
