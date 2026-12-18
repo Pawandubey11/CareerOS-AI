@@ -5,7 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth/session";
 import { hasValidRequestOrigin, isJsonRequest, readJsonBody } from "@/lib/auth/request";
 import { discoverArbeitnow, discoverAshby, discoverGreenhouse, discoverLever, discoverRemoteOk } from "@/lib/jobs/discovery";
-import { enrichJobDescription } from "@/lib/jobs/enrich";\nimport { authRateKey, consumeAuthAttempt } from "@/lib/auth/rate-limit";
+import { enrichJobDescription } from "@/lib/jobs/enrich";
+import { authRateKey, consumeAuthAttempt } from "@/lib/auth/rate-limit";
 
 export const runtime = "nodejs";
 const schema = z.object({ provider: z.enum(["GREENHOUSE", "LEVER", "ASHBY", "REMOTEOK", "ARBEITNOW"]), board: z.string().trim().min(1).max(100).regex(/^[a-zA-Z0-9_-]+$/).optional() }).strict().superRefine((value,ctx)=>{ if (["GREENHOUSE","LEVER","ASHBY"].includes(value.provider) && !value.board) ctx.addIssue({code:"custom",path:["board"],message:"A board slug is required for this source."}); });
