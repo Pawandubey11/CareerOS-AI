@@ -35,6 +35,8 @@ async function main() {
       const label = el.labels?.[0]?.innerText?.trim() || el.getAttribute("aria-label") || el.getAttribute("placeholder") || "";
       return {
         label: label.slice(0, 120),
+        source: el.labels?.[0] ? "label" : el.getAttribute("aria-label") ? "aria" : "placeholder",
+        visible: el.getClientRects().length > 0,
         type: el instanceof HTMLInputElement ? el.type : el instanceof HTMLTextAreaElement ? "textarea" : "select",
         disabled: el.disabled,
         readOnly: el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.readOnly : false,
