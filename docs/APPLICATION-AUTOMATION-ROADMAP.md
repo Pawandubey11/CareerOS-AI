@@ -2,16 +2,34 @@
 
 ## Current foundation
 
-CareerOS contains discovery adapters for Greenhouse, Lever, Ashby, Remote OK and Arbeitnow; deterministic job-description enrichment; requirement matching; evidence-first resume tailoring; three resume themes; PDF/DOCX export; application tracking; SMTP account email; iCalendar export; and a local Playwright inspect-only helper.
+CareerOS contains discovery adapters for Greenhouse, Lever, Ashby, Remote OK and Arbeitnow; deterministic job-description enrichment; requirement matching; evidence-first resume tailoring; six resume themes; PDF/DOCX export; application tracking; SMTP account email; iCalendar export; and a Playwright browser helper.
 
 ## Application preparation and queue
 
 - `POST /api/applications/:id/prepare` creates a synchronous preparation packet.
 - `POST /api/applications/:id/queue` enqueues an idempotent preparation task in the existing `BackgroundTask` table.
+- `GET /api/applications/:id/queue` returns only the signed-in user's recent task state and preparation result.
 - `POST /api/internal/automation/worker` claims and processes up to five queued tasks per invocation.
-- The worker requires `AUTOMATION_WORKER_SECRET` and a bearer token. Schedule it externally (for example, a private cron job) to process tasks continuously.
-- Tasks have bounded retries (three attempts), a claim transition to prevent concurrent processing, and persisted result/error data in the JSON payload.
-- The task is scoped to an application and user; the worker reloads the application with an ownership predicate and reads verified facts only.
+- The worker requires `AUTOMATION_WORKER_SECRET` and a bearer token. Schedule it externally to process tasks continuously.
+- Tasks have bounded retries (three attempts), an atomic claim transition, and persisted result/error data.
+- `POST /api/jobs/discover/batch` discovers up to ten selected provider boards/feeds in one request, with per-source partial failure reporting and a 500-job persistence cap.
+- `POST /api/jobs/:id/match` persists an advisory score using verified candidate facts.
+- `POST /api/resume/tailor` supports opt-in AI tailoring. AI receives only verified facts read from the signed-in user's profile; each generated bullet/skill must cite supplied fact IDs.
+
+## Browser assistance
+
+- `npm run browser:assist -- <https-url>` opens an isolated browser and inventories visible field labels/types.
+- `npm run browser:assist:fill -- <https-url> <approved-fields.json> --confirm-fill` fills only exact, uniquely matched, visible text-like fields from an explicit local mapping file.
+- Exact host allowlisting via `BROWSER_ASSIST_ALLOWED_HOSTS` is required.
+- Passwords, file uploads, hidden fields, checkboxes, radio buttons and submit controls are never touched. The helper never submits an application.
+
+## Gmail and Google Calendar
+
+- `/integrations` connects Google via OAuth Authorization Code + PKCE.
+- Access/refresh tokens are encrypted with AES-256-GCM before database storage.
+- Gmail integration reads recent message metadata/snippets and locally classifies likely application/interview messages; it does not send email or create drafts.
+- Calendar integration reads upcoming primary-calendar events and creates an event only after the signed-in user submits the event form.
+- See `docs/GOOGLE-INTEGRATION-SETUP.md` for Google Cloud configuration and required environment variables.
 
 ## Upstream projects studied
 
@@ -22,18 +40,17 @@ The integration adapts those patterns to CareerOS's Next.js/Prisma domain model.
 
 ## Automation boundary
 
-The pipeline automates discovery, normalization, enrichment, scoring, document preparation and browser navigation/inspection. It must not bypass employer anti-bot controls or silently send candidate personal data. Before an external submission, the candidate must verify role eligibility, every generated claim, screening answers, attachments and declarations, then personally confirm the final action. Employer terms and application rules take precedence.
+The pipeline automates discovery, normalization, enrichment, scoring, document preparation and approved browser field preparation. It must not bypass employer anti-bot controls or silently send candidate personal data. Before an external submission, the candidate must verify role eligibility, every generated claim, screening answers, attachments and declarations, then personally confirm the final action. Employer terms and application rules take precedence.
 
-## Next milestones
+## Remaining work
 
-1. Add scheduled multi-source discovery with per-provider quotas, board registry and stale-posting checks.
-2. Add persistent match assessments and ranked candidate job feed.
-3. Expand resume design into configurable theme tokens, section ordering, typography and live preview while retaining ATS-friendly export.
-4. Add browser-assisted field mapping and autofill only for candidate-reviewed, explicitly approved fields; keep final submission under candidate control.
-5. Add Gmail OAuth with read-only application-message classification first, then reply drafts; sending requires explicit confirmation.
-6. Add Google Calendar OAuth for interview event sync, with scoped permissions and conflict handling.
-7. Add end-to-end tests, worker monitoring and deployment runbooks.
+1. Add a hosted scheduler/worker deployment and monitoring for continuous discovery and queued preparation.
+2. Build the full candidate-facing ranked job feed and one-click create-application UI around batch discovery and match assessments.
+3. Add browser field mapping to the web UI (the current fill helper is local CLI-based).
+4. Add Gmail thread-to-application linking and candidate-reviewed reply drafts; Gmail sending remains disabled.
+5. Add Google Calendar event linking to CareerOS interviews and two-way sync/conflict handling.
+6. Add comprehensive E2E tests, tenant-isolation audit, production deployment configuration and operational runbooks.
 
-## Not implemented by this change
+## Not implemented
 
-The worker is a pull endpoint and requires an external scheduler; no hosted scheduler is provisioned. This does not submit employer applications, establish Gmail OAuth, synchronize Google Calendar, or fill application forms. Existing SMTP account email and .ics export are not equivalent to Gmail/Calendar OAuth integrations.
+This does not automatically submit employer applications, bypass anti-bot controls, send Gmail messages, or provide a hosted scheduler. The candidate must personally complete and confirm the final employer submission.
