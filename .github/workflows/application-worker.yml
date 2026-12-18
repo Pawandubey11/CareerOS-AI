@@ -1,0 +1,32 @@
+name: Application preparation worker
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: application-preparation-worker
+  cancel-in-progress: false
+
+jobs:
+  process-queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Validate worker configuration
+        env:
+          APP_URL: ${{ secrets.CAREEROS_APP_URL }}
+          WORKER_SECRET: ${{ secrets.AUTOMATION_WORKER_SECRET }}
+        run: |
+          test -n "$APP_URL" || (echo "CAREEROS_APP_URL secret is required" && exit 1)
+          test -n "$WORKER_SECRET" || (echo "AUTOMATION_WORKER_SECRET secret is required" && exit 1)
+      - name: Process queued application preparation
+        env:
+          APP_URL: ${{ secrets.CAREEROS_APP_URL }}
+          WORKER_SECRET: ${{ secrets.AUTOMATION_WORKER_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error             --max-time 90             --retry 2 --retry-delay 3             -X POST "${APP_URL%/}/api/internal/automation/worker"             -H "Authorization: Bearer $WORKER_SECRET"             -H "Accept: application/json"
